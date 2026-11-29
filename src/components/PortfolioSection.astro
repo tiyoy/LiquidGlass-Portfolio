@@ -77,8 +77,8 @@ const filterOptions = [
           id="portfolio-sync-btn"
           type="button"
           class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-surface/85 px-3.5 py-2 font-mono text-xs text-ink-secondary hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
-          aria-label="Sinkronkan ulang daftar repositori terbaru dari GitHub"
-          title="Cek repo terbaru dari GitHub sekarang"
+          aria-label="Sinkronkan ulang daftar repositori dan pinned terbaru dari GitHub"
+          title="Cek repo & urutan pinned terbaru dari GitHub sekarang"
         >
           <span class="h-2 w-2 rounded-full bg-sapphire" aria-hidden="true"></span>
           <span id="portfolio-sync-label">
@@ -345,6 +345,7 @@ const filterOptions = [
   const grid = document.getElementById('portfolio-grid');
   let cards = Array.from(document.querySelectorAll<HTMLElement>('[data-project-card]'));
   const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-btn]'));
+  const pinnedFilterBtn = filterBtns.find((btn) => btn.dataset.filterBtn === 'pinned');
   const liveFilterBtn = filterBtns.find((btn) => btn.dataset.filterBtn === 'live');
   const searchInput = document.getElementById('portfolio-search') as HTMLInputElement | null;
   const searchClearBtn = document.getElementById('portfolio-search-clear');
@@ -529,6 +530,11 @@ const filterOptions = [
       return;
     }
 
+    if (result.pinnedSlugs.length > 0) {
+      pinnedSlugs = result.pinnedSlugs;
+      grid.dataset.pinnedSlugs = JSON.stringify(result.pinnedSlugs);
+    }
+
     const currentFp = getCurrentFingerprint();
     const nextFp = buildProjectsFingerprint(result.projects);
 
@@ -546,10 +552,12 @@ const filterOptions = [
       cards = newCards;
 
       // Update live counts across Portfolio & Hero
+      const nextPinnedCount = result.projects.filter((p) => p.pinned).length;
       if (totalReposEl) totalReposEl.textContent = String(result.totalPublicRepos);
       if (originalCountEl) originalCountEl.textContent = String(result.projects.length);
       if (heroRepoCountEl) heroRepoCountEl.textContent = String(result.totalPublicRepos);
       if (heroLiveCountEl) heroLiveCountEl.textContent = `${result.liveDemoCount}+`;
+      if (pinnedFilterBtn) pinnedFilterBtn.textContent = `Pinned (${nextPinnedCount})`;
       if (liveFilterBtn) liveFilterBtn.textContent = `Live Demo (${result.liveDemoCount})`;
 
       applyFilter();

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "latest",
+    "@astrojs/vercel": "^11.0.22",
     "@fontsource/dm-sans": "latest",
     "@fontsource/jetbrains-mono": "latest",
     "@fontsource/space-grotesk": "latest",

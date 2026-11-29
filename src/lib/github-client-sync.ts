@@ -9,22 +9,29 @@ export interface SyncedGitHubPayload {
   totalPublicRepos: number;
   liveDemoCount: number;
   projects: PortfolioProject[];
+  pinnedSlugs: string[];
+  pinsSource?: 'live-api' | 'ssr-fallback';
   fromCache: boolean;
   rateLimited?: boolean;
 }
 
-const CACHE_KEY = 'cm-github-hybrid-v4';
-const LEGACY_CACHE_KEYS = ['cm-github-hybrid-v1', 'cm-github-hybrid-v2', 'cm-github-hybrid-v3'];
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit agar perubahan/penghapusan repo cepat terlihat namun tetap hemat rate limit
+const CACHE_KEY = 'cm-github-hybrid-v5';
+const LEGACY_CACHE_KEYS = [
+  'cm-github-hybrid-v1',
+  'cm-github-hybrid-v2',
+  'cm-github-hybrid-v3',
+  'cm-github-hybrid-v4',
+];
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit agar perubahan repo & pinned cepat terlihat namun tetap hemat rate limit
 
 interface StoredCache {
   fetchedAt: number;
   totalPublicRepos: number;
-  pinnedKey: string;
+  pinnedSlugs: string[];
   projects: PortfolioProject[];
 }
 
-function readCache(pinnedKey: string): StoredCache | null {
+function readCache(): StoredCache | null {
   try {
     for (const oldKey of LEGACY_CACHE_KEYS) {
       localStorage.removeItem(oldKey);
@@ -35,7 +42,7 @@ function readCache(pinnedKey: string): StoredCache | null {
     if (
       parsed &&
       typeof parsed.fetchedAt === 'number' &&
-      parsed.pinnedKey === pinnedKey &&
+      Array.isArray(parsed.pinnedSlugs) &&
       Array.isArray(parsed.projects) &&
       Date.now() - parsed.fetchedAt < CACHE_TTL_MS
     ) {
@@ -55,21 +62,45 @@ function writeCache(data: StoredCache) {
   }
 }
 
+async function fetchLivePinnedSlugs(forceRefresh: boolean): Promise<string[] | null> {
+  try {
+    const controller = new AbortController();
+    const timeout = globalThis.setTimeout(() => controller.abort(), 4500);
+    const endpoint = forceRefresh ? '/api/github-pinned?refresh=1' : '/api/github-pinned';
+    const res = await fetch(endpoint, {
+      signal: controller.signal,
+      cache: forceRefresh ? 'no-store' : 'default',
+    });
+    globalThis.clearTimeout(timeout);
+
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as { pinnedSlugs?: unknown };
+    if (!Array.isArray(data?.pinnedSlugs)) return null;
+
+    const clean = data.pinnedSlugs.filter(
+      (slug): slug is string => typeof slug === 'string' && slug.trim().length > 0
+    );
+    return clean.length > 0 ? clean : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchHybridGitHubProjects(
   username: string,
   forceRefresh = false,
-  pinnedSlugs: string[] = []
+  fallbackPinnedSlugs: string[] = []
 ): Promise<SyncedGitHubPayload | null> {
-  const pinnedKey = pinnedSlugs.join(',').toLowerCase();
-
   if (!forceRefresh) {
-    const cached = readCache(pinnedKey);
+    const cached = readCache();
     if (cached) {
       return {
         fetchedAt: cached.fetchedAt,
         totalPublicRepos: cached.totalPublicRepos,
         liveDemoCount: cached.projects.filter((p) => Boolean(p.liveUrl)).length,
         projects: cached.projects,
+        pinnedSlugs: cached.pinnedSlugs,
         fromCache: true,
       };
     }
@@ -79,15 +110,20 @@ export async function fetchHybridGitHubProjects(
     const controller = new AbortController();
     const timeout = globalThis.setTimeout(() => controller.abort(), 5000);
 
-    // Headerless simple GET agar tanpa CORS preflight; cache: 'no-store' saat paksa refresh
-    const res = await fetch(
+    // Ambil daftar repo GitHub & urutan pinned terbaru dari Vercel API secara paralel
+    const reposPromise = fetch(
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated`,
       {
         signal: controller.signal,
         cache: forceRefresh ? 'no-store' : 'default',
       }
     );
+    const pinsPromise = fetchLivePinnedSlugs(forceRefresh);
+
+    const [res, livePinnedSlugs] = await Promise.all([reposPromise, pinsPromise]);
     globalThis.clearTimeout(timeout);
+
+    const effectivePinnedSlugs = livePinnedSlugs ?? fallbackPinnedSlugs;
 
     if (res.status === 403 || res.status === 429) {
       return {
@@ -95,6 +131,8 @@ export async function fetchHybridGitHubProjects(
         totalPublicRepos: 0,
         liveDemoCount: 0,
         projects: [],
+        pinnedSlugs: effectivePinnedSlugs,
+        pinsSource: livePinnedSlugs ? 'live-api' : 'ssr-fallback',
         fromCache: false,
         rateLimited: true,
       };
@@ -105,11 +143,11 @@ export async function fetchHybridGitHubProjects(
     const rawRepos = (await res.json()) as RawGitHubRepo[];
     if (!Array.isArray(rawRepos) || rawRepos.length === 0) return null;
 
-    const projects = normalizeRepos(rawRepos, pinnedSlugs);
+    const projects = normalizeRepos(rawRepos, effectivePinnedSlugs);
     const payload: StoredCache = {
       fetchedAt: Date.now(),
       totalPublicRepos: rawRepos.length,
-      pinnedKey,
+      pinnedSlugs: effectivePinnedSlugs,
       projects,
     };
     writeCache(payload);
@@ -119,6 +157,8 @@ export async function fetchHybridGitHubProjects(
       totalPublicRepos: payload.totalPublicRepos,
       liveDemoCount: projects.filter((p) => Boolean(p.liveUrl)).length,
       projects,
+      pinnedSlugs: effectivePinnedSlugs,
+      pinsSource: livePinnedSlugs ? 'live-api' : 'ssr-fallback',
       fromCache: false,
     };
   } catch {
