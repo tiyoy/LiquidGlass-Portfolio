@@ -22,6 +22,6 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# PRD & Assets
+# PRD & root duplicate asset (keep src/assets/tiyoy.jpeg tracked for build)
 PRD.md
-tiyoy.jpeg
+/tiyoy.jpeg
