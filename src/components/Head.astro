@@ -1,0 +1,58 @@
+---
+import { PROFILE } from '../data/profile';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+const {
+  title = `${PROFILE.name} — Independent Web Developer · Fullstack Developer · Tech & AI Enthusiast`,
+  description = PROFILE.heroDescription,
+  image = '/favicon.svg',
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? PROFILE.liveSiteUrl);
+const ogImageURL = new URL(image, Astro.site ?? PROFILE.liveSiteUrl);
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: PROFILE.name,
+  alternateName: PROFILE.githubUsername,
+  url: canonicalURL.toString(),
+  sameAs: [PROFILE.githubUrl],
+  jobTitle: 'Independent Web Developer',
+  knowsAbout: ['Fullstack Web Development', 'Artificial Intelligence', 'TypeScript', 'Astro', 'Three.js'],
+};
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="author" content={PROFILE.name} />
+<meta name="theme-color" content="#0F52BA" />
+<link rel="canonical" href={canonicalURL} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="id_ID" />
+<meta property="og:site_name" content={PROFILE.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:image" content={ogImageURL} />
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImageURL} />
+
+<!-- Structured Data -->
+<script is:inline type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />

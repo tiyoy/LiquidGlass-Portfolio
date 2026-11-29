@@ -1,0 +1,107 @@
+---
+import { CodeXml, Cpu, Layers, Compass, Check, ArrowRight } from '@lucide/astro';
+import { SERVICES } from '../data/services';
+
+const iconMap = {
+  code: CodeXml,
+  cpu: Cpu,
+  sparkles: Layers,
+  compass: Compass,
+} as const;
+---
+
+<section
+  id="layanan"
+  class="mt-14 sm:mt-20 pt-3 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6"
+  aria-labelledby="services-heading"
+>
+  <div class="mx-auto max-w-6xl">
+    <!-- Section Header -->
+    <div data-reveal="up" class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs sm:text-sm uppercase tracking-[0.16em] text-sapphire-ink">
+          04 / Layanan
+        </p>
+        <h2
+          id="services-heading"
+          class="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight"
+        >
+          Solusi Teknis yang Terukur dari Konsep hingga Rilis
+        </h2>
+      </div>
+      <p class="max-w-md text-sm sm:text-base text-ink-muted">
+        Pendekatan pengerjaan transparan, kode bersih yang mudah dipelihara, dan fokus pada hasil nyata bagi pengguna akhir.
+      </p>
+    </div>
+
+    <!-- 2x2 Editorial Liquid Glass Services Grid -->
+    <div class="mt-7 sm:mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+      {
+        SERVICES.map((service, idx) => {
+          const IconComp = iconMap[service.icon];
+          return (
+            <article
+              data-reveal="scale"
+              data-reveal-delay={String((idx % 2) * 85)}
+              class="liquid-glass liquid-glass-interactive rounded-3xl p-6 sm:p-8 flex flex-col justify-between"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-4">
+                  <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sapphire-tint border border-sapphire-border text-sapphire-ink">
+                    <IconComp class="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span class="font-mono text-2xl font-bold tracking-tight text-border-strong">
+                    {service.number}
+                  </span>
+                </div>
+
+                <h3 class="mt-6 font-display text-xl sm:text-2xl font-bold text-ink">
+                  {service.title}
+                </h3>
+
+                <p class="mt-3 text-sm sm:text-base text-ink-secondary leading-relaxed">
+                  {service.summary}
+                </p>
+
+                <ul class="mt-6 space-y-2.5 border-t border-border pt-5" role="list">
+                  {service.deliverables.map((item) => (
+                    <li class="flex items-start gap-2.5 text-sm text-ink-secondary">
+                      <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sapphire-tint text-sapphire-ink">
+                        <Check class="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div class="mt-7 pt-4 border-t border-border">
+                <a
+                  href="#kontak"
+                  data-select-service={service.topicValue}
+                  class="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-sapphire-ink hover:text-sapphire-hover transition-colors"
+                >
+                  <span>Diskusikan Layanan Ini</span>
+                  <ArrowRight class="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-select-service]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const topic = link.dataset.selectService;
+      const select = document.getElementById('contact-topic') as HTMLSelectElement | null;
+      if (topic && select) {
+        select.value = topic;
+        select.dispatchEvent(new Event('change'));
+      }
+    });
+  });
+</script>

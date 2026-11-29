@@ -1,0 +1,1687 @@
+import * as THREE from 'three';
+
+export interface LanyardOptions {
+  canvas: HTMLCanvasElement;
+  container: HTMLElement;
+  avatarUrl: string;
+  name: string;
+  role: string;
+  headline: string;
+  email: string;
+  location: string;
+  strapText?: string;
+  onReady?: () => void;
+  onError?: () => void;
+}
+
+export interface LanyardController {
+  flip: () => void;
+  reset: () => void;
+  dispose: () => void;
+}
+
+interface PathLike {
+  moveTo(x: number, y: number): unknown;
+  lineTo(x: number, y: number): unknown;
+  bezierCurveTo(
+    c1x: number,
+    c1y: number,
+    c2x: number,
+    c2y: number,
+    x: number,
+    y: number
+  ): unknown;
+}
+
+interface CardLayout {
+  width: number;
+  height: number;
+  radius: number;
+  slot: { width: number; height: number; y: number };
+  ringY: number;
+  hangY: number;
+}
+
+interface Body {
+  position: THREE.Vector3;
+  previous: THREE.Vector3;
+  velocity: THREE.Vector3;
+  quaternion: THREE.Quaternion;
+  previousQuaternion: THREE.Quaternion;
+  angular: THREE.Vector3;
+  mass: number;
+  inverseInertia: THREE.Vector3;
+  hang: THREE.Vector3;
+}
+
+interface Grab {
+  local: THREE.Vector3;
+  rotation: THREE.Quaternion;
+  reach: number;
+  from: THREE.Vector3;
+  target: THREE.Vector3;
+}
+
+interface Simulation {
+  nodes: THREE.Vector3[];
+  previous: THREE.Vector3[];
+  velocities: THREE.Vector3[];
+  lengths: Float64Array;
+  impulses: Float64Array;
+  rest: number;
+  anchor: THREE.Vector3;
+  body: Body;
+  grab: Grab | null;
+  turn: number;
+  twist: number;
+  twistRaw: number;
+  calm: number;
+}
+
+interface Physics {
+  gravity: number;
+  hold: number;
+  stiffness: number;
+  spring: number;
+  bandDamping: number;
+  linearDrag: number;
+  angularDrag: number;
+  air: number;
+  broadside: number;
+  spinAir: number;
+  nodeDrag: number;
+  nodeAir: number;
+  twist: number;
+  twistDamping: number;
+  grip: number;
+  gripDamping: number;
+  breeze: number;
+}
+
+interface Press {
+  x: number;
+  y: number;
+  time: number;
+  point: THREE.Vector3;
+}
+
+// ============================================================================
+// Exact Geometry & Physics Constants (Modelled after tiyoy.vercel.app Lanyard)
+// ============================================================================
+
+const CARD_WIDTH = 1.6;
+const CARD_HEIGHT = 2.25;
+const CORNER_RADIUS = 0.3;
+const THICKNESS = 0.018;
+const BEVEL = 0.007;
+const JOINTS = 4;
+const NODE_WEIGHT = 1 / 0.05;
+const MAX_STEP = 1 / 240;
+const ITERATIONS = 3;
+const SAMPLES = 36;
+const FOV = 24;
+const STRAP_BASE_WIDTH = 0.36;
+const STRAP_WIDTH_MULT = 0.8;
+const STRAP_LENGTH_RATIO = 0.14;
+const CARD_VIEW_SIZE = 0.72;
+const RING_RADIUS = 0.095;
+const RING_TUBE = 0.0135;
+const EYELET_RADIUS = 0.036;
+const CLAMP_BODY = 0.15;
+const BAND_COLUMNS = [0, 0.07, 0.93, 1];
+const BAND_BEND = [-0.95, -0.28, 0.28, 0.95];
+const FLIP_SPIN = 9;
+
+// Card Art Canvas Space (1024 x 1440 logical, rendered at 0.75x = 768x1080 — 4x less VRAM, still >2x retina crisp)
+const ART_W = 1024;
+const ART_H = 1440;
+const ART_SCALE = 0.75;
+const DISPLAY_FONT = "'Space Grotesk', 'Segoe UI', system-ui, sans-serif";
+const SANS_FONT = "'DM Sans', 'Segoe UI', system-ui, sans-serif";
+const MONO_FONT = "'JetBrains Mono', ui-monospace, 'Courier New', monospace";
+
+// Solid Colors Only (Strict Zero-Gradient Policy — Sapphire Blue #0F52BA)
+const SAPPHIRE_SOLID = '#0F52BA';
+const SAPPHIRE_LIGHT = '#609BF2';
+const CARD_DARK_BG = '#0B1220';
+const CARD_STAGE_BG = '#131F38';
+const CARD_BORDER_INK = 'rgba(255, 255, 255, 0.16)';
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+const seeded = (start: number) => {
+  let state = start >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const traceRoundedRect = (
+  path: PathLike,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+) => {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const k = r * 0.4477;
+  path.moveTo(x + r, y);
+  path.lineTo(x + width - r, y);
+  path.bezierCurveTo(x + width - k, y, x + width, y + k, x + width, y + r);
+  path.lineTo(x + width, y + height - r);
+  path.bezierCurveTo(x + width, y + height - k, x + width - k, y + height, x + width - r, y + height);
+  path.lineTo(x + r, y + height);
+  path.bezierCurveTo(x + k, y + height, x, y + height - k, x, y + height - r);
+  path.lineTo(x, y + r);
+  path.bezierCurveTo(x, y + k, x + k, y, x + r, y);
+};
+
+// ============================================================================
+// Card & Strap HiDPI Canvas Artwork (Zero Gradients, Zero Emojis)
+// ============================================================================
+
+function makeHiDpiCanvas(width: number, height: number, scale: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+  }
+  return { canvas, ctx };
+}
+
+function setLetterSpacing(ctx: CanvasRenderingContext2D, px: number) {
+  (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
+}
+
+function roundRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function fitFont(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  weight: number,
+  family: string,
+  startSize: number,
+  maxWidth: number,
+  minSize = 32
+) {
+  let size = startSize;
+  ctx.font = `${weight} ${size}px ${family}`;
+  while (size > minSize && ctx.measureText(text).width > maxWidth) {
+    size -= 2;
+    ctx.font = `${weight} ${size}px ${family}`;
+  }
+  return size;
+}
+
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    kept[maxLines - 1] = `${kept[maxLines - 1].replace(/[.,;:\s]+$/, '')}...`;
+    return kept;
+  }
+  return lines;
+}
+
+/** Faceted portrait silhouette matching tiyoy.vercel.app lanyard card */
+function blobPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number) {
+  const points: Array<[number, number]> = [
+    [0.28, 0],
+    [0.72, 0],
+    [0.95, 0.2],
+    [0.94, 0.77],
+    [0.74, 1],
+    [0.24, 1],
+    [0.05, 0.76],
+    [0.06, 0.22],
+  ];
+  ctx.beginPath();
+  points.forEach(([px, py], index) => {
+    const x = cx - w / 2 + px * w;
+    const y = cy - h / 2 + py * h;
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+}
+
+function paintCardBase(ctx: CanvasRenderingContext2D) {
+  // Pure solid dark architectural slate base (Zero gradients)
+  ctx.fillStyle = CARD_DARK_BG;
+  ctx.fillRect(0, 0, ART_W, ART_H);
+
+  // Subtle solid Sapphire top accent strip inside bezel border
+  ctx.fillStyle = SAPPHIRE_SOLID;
+  ctx.fillRect(0, 0, ART_W, 14);
+
+  // Crisp inner hairline frame
+  roundRectPath(ctx, 26, 26, ART_W - 52, ART_H - 52, 62);
+  ctx.strokeStyle = CARD_BORDER_INK;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function paintCardFooter(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = CARD_BORDER_INK;
+  ctx.fillRect(72, 1290, ART_W - 144, 3);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 30px ${MONO_FONT}`;
+  setLetterSpacing(ctx, 3);
+  ctx.textAlign = 'left';
+  ctx.fillText('PERSONAL PORTFOLIO', 72, 1360);
+  ctx.textAlign = 'right';
+  ctx.fillText(String(new Date().getFullYear()), ART_W - 72, 1360);
+  ctx.textAlign = 'left';
+  setLetterSpacing(ctx, 0);
+}
+
+function paintFrontCard(
+  name: string,
+  role: string,
+  location: string,
+  avatar: HTMLImageElement | null
+): HTMLCanvasElement {
+  const { canvas, ctx } = makeHiDpiCanvas(ART_W, ART_H, ART_SCALE);
+  if (!ctx) return canvas;
+
+  paintCardBase(ctx);
+
+  // Top label + AVAILABLE status pill (cleanly below punched slot hole)
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `500 32px ${MONO_FONT}`;
+  setLetterSpacing(ctx, 4);
+  ctx.textAlign = 'left';
+  ctx.fillText('WEB DEVELOPER', 72, 232);
+  setLetterSpacing(ctx, 0);
+
+  const pill = { w: 292, h: 68 };
+  const pillX = ART_W - 72 - pill.w;
+  roundRectPath(ctx, pillX, 232 - pill.h / 2, pill.w, pill.h, pill.h / 2);
+  ctx.fillStyle = '#0F291E';
+  ctx.fill();
+  ctx.strokeStyle = '#22C55E';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = '#4ADE80';
+  ctx.beginPath();
+  ctx.arc(pillX + 38, 232, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#DCFCE7';
+  ctx.font = `600 28px ${MONO_FONT}`;
+  setLetterSpacing(ctx, 2);
+  ctx.fillText('AVAILABLE', pillX + 64, 234);
+  setLetterSpacing(ctx, 0);
+
+  // Portrait Stage (Solid Deep Slate + Crisp Architectural Orbital Rings)
+  const stage = { x: 60, y: 300, w: ART_W - 120, h: 620 };
+  roundRectPath(ctx, stage.x, stage.y, stage.w, stage.h, 56);
+  ctx.fillStyle = CARD_STAGE_BG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(96, 155, 242, 0.28)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const cx = ART_W / 2;
+  const cy = stage.y + stage.h / 2;
+
+  ctx.save();
+  roundRectPath(ctx, stage.x, stage.y, stage.w, stage.h, 56);
+  ctx.clip();
+
+  // Concentric solid vector rings (no gradients)
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(96, 155, 242, 0.22)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 250, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.setLineDash([12, 14]);
+  ctx.strokeStyle = 'rgba(96, 155, 242, 0.34)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 325, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Faceted geometric portrait cutout (matching tiyoy.vercel.app silhouette)
+  const bh = stage.h;
+  const bw = Math.round(stage.h * (370 / 450));
+
+  ctx.save();
+  blobPath(ctx, cx, cy, bw, bh);
+  ctx.fillStyle = '#1E335B';
+  ctx.fill();
+  ctx.restore();
+
+  if (avatar && avatar.naturalWidth > 0) {
+    ctx.save();
+    blobPath(ctx, cx, cy, bw, bh);
+    ctx.clip();
+    const scale = Math.max(bw / avatar.naturalWidth, bh / avatar.naturalHeight);
+    const dw = avatar.naturalWidth * scale;
+    const dh = avatar.naturalHeight * scale;
+    ctx.drawImage(avatar, cx - dw / 2, cy - dh / 2, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 220px ${DISPLAY_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('CM', cx, cy + 8);
+  }
+
+  blobPath(ctx, cx, cy, bw, bh);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Name, Role & Location
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FFFFFF';
+  setLetterSpacing(ctx, -2);
+  fitFont(ctx, name, 700, DISPLAY_FONT, 114, ART_W - 144, 56);
+  ctx.fillText(name, 72, 1044);
+  setLetterSpacing(ctx, 0);
+
+  ctx.fillStyle = SAPPHIRE_LIGHT;
+  fitFont(ctx, role, 600, SANS_FONT, 46, ART_W - 144, 28);
+  ctx.fillText(role, 72, 1114);
+
+  if (location) {
+    ctx.strokeStyle = SAPPHIRE_LIGHT;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(88, 1168, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = `500 34px ${MONO_FONT}`;
+    setLetterSpacing(ctx, 1);
+    fitFont(ctx, location, 500, MONO_FONT, 34, ART_W - 190, 24);
+    ctx.fillText(location, 118, 1180);
+    setLetterSpacing(ctx, 0);
+  }
+
+  paintCardFooter(ctx);
+  return canvas;
+}
+
+function paintBackCard(headline: string, email: string, location: string): HTMLCanvasElement {
+  const { canvas, ctx } = makeHiDpiCanvas(ART_W, ART_H, ART_SCALE);
+  if (!ctx) return canvas;
+
+  paintCardBase(ctx);
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 34px ${MONO_FONT}`;
+  setLetterSpacing(ctx, 4);
+  ctx.fillText("LET'S CONNECT", 72, 232);
+  setLetterSpacing(ctx, 0);
+
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 116px ${DISPLAY_FONT}`;
+  setLetterSpacing(ctx, -4);
+  ctx.fillText('Ide bagus', 72, 438);
+  ctx.fillText('layak jadi', 72, 560);
+  // Solid Sapphire accent (Zero gradients)
+  ctx.fillStyle = SAPPHIRE_LIGHT;
+  ctx.fillText('kenyataan.', 72, 682);
+  setLetterSpacing(ctx, 0);
+
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `500 40px ${SANS_FONT}`;
+  wrapLines(ctx, headline, ART_W - 144, 3).forEach((line, index) => {
+    ctx.fillText(line, 72, 788 + index * 58);
+  });
+
+  const rows: Array<[string, string]> = [
+    ['EMAIL', email],
+    ['LOKASI', location],
+  ];
+
+  rows.forEach(([label, value], index) => {
+    const y = 1072 + index * 112;
+    ctx.fillStyle = CARD_BORDER_INK;
+    ctx.fillRect(72, y - 62, ART_W - 144, 3);
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `500 26px ${MONO_FONT}`;
+    setLetterSpacing(ctx, 4);
+    ctx.fillText(label, 72, y - 18);
+    setLetterSpacing(ctx, 0);
+    ctx.fillStyle = '#FFFFFF';
+    fitFont(ctx, value, 700, SANS_FONT, 44, ART_W - 144, 26);
+    ctx.fillText(value, 72, y + 32);
+  });
+
+  paintCardFooter(ctx);
+  return canvas;
+}
+
+/**
+ * Motif tali lanyard: Biru Safir Solid (#0F52BA), jahitan putus-putus putih,
+ * dan teks berulang tajam (100% solid colors, 0 gradients, 0 emojis).
+ */
+function paintStrapTextureCanvas(text: string): { canvas: HTMLCanvasElement; tileRatio: number } {
+  const width = 960;
+  const height = 160;
+  const repeats = 3;
+
+  // Step 1: draw horizontally (1x crisp strap art)
+  const horiz = makeHiDpiCanvas(width, height, 1);
+  const hctx = horiz.ctx;
+  if (hctx) {
+    // Pure solid Sapphire Blue strap fill
+    hctx.fillStyle = SAPPHIRE_SOLID;
+    hctx.fillRect(0, 0, width, height);
+
+    // Subtle darker solid edge piping
+    hctx.fillStyle = '#0B3D8C';
+    hctx.fillRect(0, 0, width, 10);
+    hctx.fillRect(0, height - 10, width, 10);
+
+    // Dashed woven edge stitching
+    hctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+    hctx.lineWidth = 3;
+    hctx.setLineDash([16, 12]);
+    [20, height - 20].forEach((y) => {
+      hctx.beginPath();
+      hctx.moveTo(0, y);
+      hctx.lineTo(width, y);
+      hctx.stroke();
+    });
+    hctx.setLineDash([]);
+
+    const label = `${text}   /`;
+    const unit = width / repeats;
+    hctx.font = `700 40px ${MONO_FONT}`;
+    setLetterSpacing(hctx, 5);
+    const measured = hctx.measureText(label).width;
+    const size = Math.min(54, Math.floor((40 * unit * 0.82) / Math.max(measured, 1)));
+    hctx.font = `700 ${size}px ${MONO_FONT}`;
+    hctx.fillStyle = '#FFFFFF';
+    hctx.textAlign = 'center';
+    hctx.textBaseline = 'middle';
+    for (let i = 0; i < repeats; i++) {
+      hctx.fillText(label, unit * (i + 0.5), height / 2 + 2);
+    }
+  }
+
+  // Step 2: rotate 90deg onto vertical UV strap canvas (across x along)
+  const across = 160;
+  const along = Math.round((width / height) * across);
+  const out = document.createElement('canvas');
+  out.width = across;
+  out.height = along;
+  const octx = out.getContext('2d');
+  if (octx) {
+    octx.fillStyle = SAPPHIRE_SOLID;
+    octx.fillRect(0, 0, across, along);
+    octx.save();
+    octx.translate(across, 0);
+    octx.rotate(Math.PI / 2);
+    octx.drawImage(horiz.canvas, 0, 0, along, across);
+    octx.restore();
+  }
+
+  return { canvas: out, tileRatio: along / across };
+}
+
+// ============================================================================
+// Three.js Procedural Geometries, Environment & Normal Maps
+// ============================================================================
+
+const createCardLayout = (): CardLayout => {
+  const width = CARD_WIDTH;
+  const height = CARD_HEIGHT;
+  const radius = mix(0.03, Math.min(width, height) * 0.2, clamp(CORNER_RADIUS, 0, 1));
+  const slot = { width: 0.34, height: 0.07, y: height / 2 - 0.13 };
+  const ringY = height / 2 - 0.055;
+  return { width, height, radius, slot, ringY, hangY: ringY + RING_RADIUS };
+};
+
+const buildCardGeometry = (layout: CardLayout) => {
+  const { width, height, radius, slot } = layout;
+  const outline = new THREE.Shape();
+  traceRoundedRect(
+    outline,
+    -width / 2 + BEVEL,
+    -height / 2 + BEVEL,
+    width - BEVEL * 2,
+    height - BEVEL * 2,
+    Math.max(radius - BEVEL, 0.005)
+  );
+  const hole = new THREE.Path();
+  traceRoundedRect(
+    hole,
+    -slot.width / 2 - BEVEL,
+    slot.y - slot.height / 2 - BEVEL,
+    slot.width + BEVEL * 2,
+    slot.height + BEVEL * 2,
+    slot.height / 2 + BEVEL
+  );
+  outline.holes.push(hole);
+
+  const body = new THREE.ExtrudeGeometry(outline, {
+    depth: THICKNESS,
+    bevelEnabled: true,
+    bevelThickness: BEVEL,
+    bevelSize: BEVEL,
+    bevelSegments: 5,
+    curveSegments: 24,
+  });
+  body.translate(0, 0, -THICKNESS / 2);
+
+  // ShapeGeometry inherits the exact punched slot hole so the ring loops visibly through!
+  const face = new THREE.ShapeGeometry(outline, 24);
+  const position = face.getAttribute('position');
+  const uv = face.getAttribute('uv');
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(
+      i,
+      (position.getX(i) + width / 2) / width,
+      (position.getY(i) + height / 2) / height
+    );
+  }
+  uv.needsUpdate = true;
+  return { body, face };
+};
+
+const buildClampGeometry = (width: number) => {
+  const shape = new THREE.Shape();
+  const w = width * 1.16;
+  traceRoundedRect(
+    shape,
+    -w / 2 + 0.014,
+    -CLAMP_BODY / 2 + 0.014,
+    w - 0.028,
+    CLAMP_BODY - 0.028,
+    0.024
+  );
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.02,
+    bevelEnabled: true,
+    bevelThickness: 0.014,
+    bevelSize: 0.014,
+    bevelSegments: 6,
+    curveSegments: 10,
+  });
+  geometry.translate(0, 0, -0.01);
+  return geometry;
+};
+
+const buildBandGeometry = (count: number) => {
+  const columns = BAND_COLUMNS.length;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * columns * 3), 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(count * columns * 3), 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * columns * 2), 2));
+  const index: number[] = [];
+  for (let i = 0; i < count - 1; i++) {
+    for (let c = 0; c < columns - 1; c++) {
+      const a = i * columns + c;
+      index.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+    }
+  }
+  geometry.setIndex(index);
+  return geometry;
+};
+
+const buildStudioEnvironment = (renderer: THREE.WebGLRenderer) => {
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0.04, 0.04, 0.05);
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const materials: THREE.Material[] = [];
+  const addPanel = (
+    intensity: number,
+    position: [number, number, number],
+    scale: [number, number],
+    rotation = 0
+  ) => {
+    const material = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(intensity, intensity, intensity),
+      side: THREE.DoubleSide,
+    });
+    materials.push(material);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    mesh.scale.set(scale[0], scale[1], 1);
+    mesh.lookAt(0, 0, 0);
+    mesh.rotateZ(rotation);
+    envScene.add(mesh);
+  };
+
+  addPanel(2.6, [0, 4.5, 8], [9, 4]);
+  addPanel(6, [-5.5, 0.5, 7], [0.9, 14]);
+  addPanel(4, [5, -0.5, 8], [0.6, 14]);
+  addPanel(3.5, [0, -1, 9], [24, 0.35], Math.PI / 3);
+  addPanel(2.5, [1, 2.5, 9], [24, 0.2], Math.PI / 3);
+  addPanel(1.4, [0, 6, -6], [12, 4]);
+  addPanel(0.5, [0, -7, 1], [16, 6]);
+  addPanel(0.9, [8, 0, -2], [4, 10]);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(envScene, 0.035);
+  pmrem.dispose();
+  geometry.dispose();
+  materials.forEach((m) => m.dispose());
+  return target;
+};
+
+const buildGrainTexture = () => {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+  const random = seeded(7);
+  const field = Float32Array.from({ length: size * size }, () => random());
+  const height = (x: number, y: number) => {
+    let sum = 0;
+    for (let j = -1; j <= 1; j++) {
+      for (let i = -1; i <= 1; i++) {
+        sum += field[((y + j + size) % size) * size + ((x + i + size) % size)];
+      }
+    }
+    return (sum / 9) * 1.6;
+  };
+  const image = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = height((x - 1 + size) % size, y) - height((x + 1) % size, y);
+      const ny = height(x, (y - 1 + size) % size) - height(x, (y + 1) % size);
+      const length = Math.hypot(nx, ny, 1);
+      const i = (y * size + x) * 4;
+      image.data[i] = ((nx / length) * 0.5 + 0.5) * 255;
+      image.data[i + 1] = ((ny / length) * 0.5 + 0.5) * 255;
+      image.data[i + 2] = ((1 / length) * 0.5 + 0.5) * 255;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(5, 7);
+  return texture;
+};
+
+const buildWeaveTexture = () => {
+  const size = 64;
+  const threads = 8;
+  const random = seeded(19);
+  const fiber = Float32Array.from({ length: size * size }, () => random());
+  const profile = (f: number) => Math.sqrt(Math.max(0, 1 - 4 * f * f));
+  const height = (x: number, y: number) => {
+    const px = ((x % size) + size) % size;
+    const py = ((y % size) + size) % size;
+    const u = (px / size) * threads;
+    const v = (py / size) * threads;
+    const cu = Math.floor(u);
+    const cv = Math.floor(v);
+    const fu = u - cu - 0.5;
+    const fv = v - cv - 0.5;
+    const lift = (cu + cv) % 2 === 0;
+    const warp = profile(fu) * (0.55 + 0.45 * Math.cos(fv * Math.PI * (lift ? 1 : 0.6)));
+    const weft = profile(fv) * (0.55 + 0.45 * Math.cos(fu * Math.PI * (lift ? 0.6 : 1)));
+    return (lift ? Math.max(warp, weft * 0.7) : Math.max(weft, warp * 0.7)) + fiber[py * size + px] * 0.08;
+  };
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = (height(x - 1, y) - height(x + 1, y)) * 1.6;
+      const ny = (height(x, y - 1) - height(x, y + 1)) * 1.6;
+      const length = Math.hypot(nx, ny, 1);
+      const i = (y * size + x) * 4;
+      data[i] = ((nx / length) * 0.5 + 0.5) * 255;
+      data[i + 1] = ((ny / length) * 0.5 + 0.5) * 255;
+      data[i + 2] = ((1 / length) * 0.5 + 0.5) * 255;
+      data[i + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+// ============================================================================
+// 6-DOF Quaternion Rigid-Body + Strap Simulation (XPBD / Impulse Solver)
+// ============================================================================
+
+const createSimulation = (): Simulation => {
+  const vectors = () => Array.from({ length: JOINTS + 1 }, () => new THREE.Vector3());
+  return {
+    nodes: vectors(),
+    previous: vectors(),
+    velocities: vectors(),
+    lengths: new Float64Array(JOINTS),
+    impulses: new Float64Array(JOINTS),
+    rest: 1,
+    anchor: new THREE.Vector3(),
+    body: {
+      position: new THREE.Vector3(),
+      previous: new THREE.Vector3(),
+      velocity: new THREE.Vector3(),
+      quaternion: new THREE.Quaternion(),
+      previousQuaternion: new THREE.Quaternion(),
+      angular: new THREE.Vector3(),
+      mass: 1,
+      inverseInertia: new THREE.Vector3(1, 1, 1),
+      hang: new THREE.Vector3(),
+    },
+    grab: null,
+    turn: 0,
+    twist: 0,
+    twistRaw: 0,
+    calm: 0,
+  };
+};
+
+const scratch = {
+  a: new THREE.Vector3(),
+  b: new THREE.Vector3(),
+  c: new THREE.Vector3(),
+  d: new THREE.Vector3(),
+  e: new THREE.Vector3(),
+  f: new THREE.Vector3(),
+  g: new THREE.Vector3(),
+  pin: new THREE.Vector3(),
+  q: new THREE.Quaternion(),
+  r: new THREE.Quaternion(),
+};
+
+const applyInverseInertia = (body: Body, vector: THREE.Vector3, out: THREE.Vector3) => {
+  scratch.r.copy(body.quaternion).invert();
+  out.copy(vector).applyQuaternion(scratch.r);
+  out.set(
+    out.x * body.inverseInertia.x,
+    out.y * body.inverseInertia.y,
+    out.z * body.inverseInertia.z
+  );
+  return out.applyQuaternion(body.quaternion);
+};
+
+const rotateBody = (q: THREE.Quaternion, w: THREE.Vector3) => {
+  const { x: qx, y: qy, z: qz, w: qw } = q;
+  q.x += 0.5 * (w.x * qw + w.y * qz - w.z * qy);
+  q.y += 0.5 * (w.y * qw + w.z * qx - w.x * qz);
+  q.z += 0.5 * (w.z * qw + w.x * qy - w.y * qx);
+  q.w += 0.5 * (-w.x * qx - w.y * qy - w.z * qz);
+  q.normalize();
+};
+
+const bodyWeight = (body: Body, r: THREE.Vector3, normal: THREE.Vector3) => {
+  const rn = scratch.c.crossVectors(r, normal);
+  return 1 / body.mass + rn.dot(applyInverseInertia(body, rn, scratch.d));
+};
+
+const pushBody = (body: Body, r: THREE.Vector3, impulse: THREE.Vector3) => {
+  body.position.addScaledVector(impulse, 1 / body.mass);
+  rotateBody(
+    body.quaternion,
+    applyInverseInertia(body, scratch.e.crossVectors(r, impulse), scratch.f)
+  );
+};
+
+const solveSegment = (sim: Simulation, i: number, h: number, physics: Physics) => {
+  const { nodes, body } = sim;
+  const a = nodes[i];
+  const wa = i === 0 ? 0 : NODE_WEIGHT;
+  const last = i === JOINTS - 1;
+  const r = scratch.g;
+  let b = nodes[i + 1];
+  if (last) {
+    r.copy(body.hang).applyQuaternion(body.quaternion);
+    b = scratch.b.copy(body.position).add(r);
+  }
+  const delta = scratch.a.subVectors(b, a);
+  const length = delta.length();
+  const stretch = length - sim.rest;
+  if (stretch <= 0 || length < 1e-9) return;
+  const normal = delta.divideScalar(length);
+  const wb = last ? bodyWeight(body, r, normal) : NODE_WEIGHT;
+  const rate = (length - sim.lengths[i]) / h;
+  const tension =
+    physics.hold * Math.tanh((physics.stiffness * stretch) / physics.hold) +
+    physics.spring * stretch +
+    physics.bandDamping * Math.max(0, rate);
+  const room = tension * h * h - sim.impulses[i];
+  if (room <= 0) return;
+  const lambda = Math.min(stretch / (wa + wb), room);
+  sim.impulses[i] += lambda;
+  if (wa) a.addScaledVector(normal, lambda * wa);
+  if (last) pushBody(body, r, normal.multiplyScalar(-lambda));
+  else b.addScaledVector(normal, -lambda * wb);
+};
+
+const solvePin = (body: Body, grab: Grab, target: THREE.Vector3) => {
+  const r = scratch.g.copy(grab.local).applyQuaternion(body.quaternion);
+  const delta = scratch.a.copy(target).sub(body.position).sub(r);
+  const distance = delta.length();
+  if (distance < 1e-9) return;
+  const normal = delta.divideScalar(distance);
+  const lambda = distance / bodyWeight(body, r, normal);
+  pushBody(body, r, normal.multiplyScalar(lambda));
+};
+
+const placeHanging = (sim: Simulation, layout: CardLayout, intro: boolean) => {
+  const { nodes, previous, velocities, body, anchor } = sim;
+  nodes[0].copy(anchor);
+  for (let i = 1; i <= JOINTS; i++) {
+    nodes[i].copy(nodes[i - 1]);
+    if (intro) nodes[i].x += sim.rest;
+    else nodes[i].y -= sim.rest;
+  }
+  body.quaternion.identity();
+  if (intro) body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+  body.hang.set(0, layout.hangY, 0);
+  const offset = scratch.a.copy(body.hang).applyQuaternion(body.quaternion);
+  body.position.copy(nodes[JOINTS]).sub(offset);
+  body.previous.copy(body.position);
+  body.previousQuaternion.copy(body.quaternion);
+  body.velocity.set(0, 0, 0);
+  body.angular.set(0, 0, 0);
+  for (let i = 0; i <= JOINTS; i++) {
+    previous[i].copy(nodes[i]);
+    velocities[i].set(0, 0, 0);
+  }
+  sim.lengths.fill(sim.rest);
+  sim.turn = 0;
+  sim.twist = 0;
+  sim.twistRaw = 0;
+  sim.calm = 0;
+};
+
+const configureSimulation = (sim: Simulation, layout: CardLayout, length: number) => {
+  sim.rest = length / JOINTS;
+  const { width, height } = layout;
+  const body = sim.body;
+  const t = THICKNESS + BEVEL * 2;
+  body.mass = 1;
+  body.inverseInertia.set(
+    12 / (height * height + t * t),
+    12 / (width * width + t * t),
+    12 / (width * width + height * height)
+  );
+  body.hang.set(0, layout.hangY, 0);
+};
+
+const stepSimulation = (sim: Simulation, dt: number, physics: Physics, time: number) => {
+  const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
+  const h = dt / steps;
+  const { nodes, previous, velocities, body } = sim;
+  const windX =
+    physics.breeze * (Math.sin(time * 0.53) * 0.7 + Math.sin(time * 1.31 + 1.7) * 0.3) * 3;
+  const windZ = physics.breeze * Math.sin(time * 0.37 + 0.6) * 2;
+  const grab = sim.grab;
+  const pin = scratch.pin;
+  const nodeDrag = Math.exp(-physics.nodeDrag * h);
+  const linearDrag = Math.exp(-physics.linearDrag * h);
+  const angularDrag = Math.exp(-physics.angularDrag * h);
+
+  for (let s = 0; s < steps; s++) {
+    for (let i = 1; i < JOINTS; i++) {
+      const v = velocities[i];
+      v.y -= physics.gravity * h;
+      v.x += windX * h;
+      v.z += windZ * h;
+      previous[i].copy(nodes[i]);
+      nodes[i].addScaledVector(v, h);
+    }
+
+    body.previous.copy(body.position);
+    body.previousQuaternion.copy(body.quaternion);
+    const q = body.quaternion;
+
+    if (grab) {
+      const turn = scratch.q.copy(grab.rotation).multiply(scratch.r.copy(q).invert());
+      if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+      const torque = scratch.a.set(turn.x, turn.y, turn.z).multiplyScalar(2 * physics.grip);
+      torque.addScaledVector(body.angular, -physics.gripDamping);
+      body.angular.addScaledVector(applyInverseInertia(body, torque, scratch.b), h);
+    }
+
+    const up = scratch.a.set(0, 1, 0).applyQuaternion(q);
+    const front = scratch.b.set(-up.x * up.z, -up.y * up.z, 1 - up.z * up.z);
+    if (front.lengthSq() > 1e-3) {
+      const facing = scratch.d.set(0, 0, 1).applyQuaternion(q);
+      const raw = Math.atan2(scratch.e.crossVectors(front, facing).dot(up), front.dot(facing));
+      let turned = raw - sim.twistRaw;
+      if (turned > Math.PI) turned -= Math.PI * 2;
+      else if (turned < -Math.PI) turned += Math.PI * 2;
+      sim.twist += turned;
+      sim.twistRaw = raw;
+    }
+
+    if (!grab) {
+      const spin = body.angular.dot(up);
+      body.angular.addScaledVector(
+        up,
+        (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h
+      );
+    }
+
+    body.velocity.y -= physics.gravity * h;
+    body.velocity.x += windX * 0.35 * h;
+    body.velocity.z += windZ * 0.35 * h;
+    body.position.addScaledVector(body.velocity, h);
+    rotateBody(body.quaternion, scratch.f.copy(body.angular).multiplyScalar(h));
+
+    sim.impulses.fill(0);
+    if (grab) pin.lerpVectors(grab.from, grab.target, (s + 1) / steps);
+    for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+      for (let i = 0; i < JOINTS; i++) solveSegment(sim, i, h, physics);
+      if (grab) solvePin(body, grab, pin);
+    }
+
+    for (let i = 1; i < JOINTS; i++) {
+      const v = velocities[i]
+        .subVectors(nodes[i], previous[i])
+        .divideScalar(h)
+        .multiplyScalar(nodeDrag);
+      v.multiplyScalar(1 / (1 + physics.nodeAir * v.length() * h));
+    }
+
+    body.velocity.subVectors(body.position, body.previous).divideScalar(h);
+    const dq = scratch.q.copy(body.previousQuaternion).invert().premultiply(body.quaternion);
+    body.angular.set(dq.x, dq.y, dq.z).multiplyScalar((2 / h) * (dq.w < 0 ? -1 : 1));
+
+    const normal = scratch.a.set(0, 0, 1).applyQuaternion(body.quaternion);
+    const across = body.velocity.dot(normal);
+    const along = scratch.b.copy(body.velocity).addScaledVector(normal, -across);
+    along.multiplyScalar(1 / (1 + physics.air * along.length() * h));
+    body.velocity
+      .copy(along)
+      .addScaledVector(normal, across / (1 + physics.broadside * Math.abs(across) * h))
+      .multiplyScalar(linearDrag);
+    body.angular.multiplyScalar(angularDrag / (1 + physics.spinAir * body.angular.length() * h));
+
+    if (body.velocity.lengthSq() > 3600) body.velocity.setLength(60);
+    if (body.angular.lengthSq() > 1600) body.angular.setLength(40);
+
+    nodes[JOINTS].copy(body.hang).applyQuaternion(body.quaternion).add(body.position);
+    for (let i = 0; i < JOINTS; i++) sim.lengths[i] = nodes[i].distanceTo(nodes[i + 1]);
+  }
+
+  if (grab) grab.from.copy(grab.target);
+  let energy = body.velocity.lengthSq() + body.angular.lengthSq() * 0.3;
+  for (let i = 1; i < JOINTS; i++) energy += velocities[i].lengthSq() * 0.05;
+  sim.calm = energy < 1.2e-3 ? sim.calm + dt : 0;
+};
+
+// ============================================================================
+// Public Scene Initializer
+// ============================================================================
+
+export function initLanyardScene(options: LanyardOptions): LanyardController | null {
+  const {
+    canvas,
+    container,
+    avatarUrl,
+    name,
+    role,
+    headline,
+    email,
+    location,
+    strapText = 'CECEP MAULANA',
+    onReady,
+    onError,
+  } = options;
+
+  THREE.ColorManagement.enabled = true;
+
+  let renderer: THREE.WebGLRenderer;
+  try {
+    // UI/UX Pro Max: antialias MUST be set at construction time
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'default',
+    });
+  } catch {
+    onError?.();
+    return null;
+  }
+
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+
+  // UI/UX Pro Max Accessibility
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute(
+    'aria-label',
+    `Kartu identitas lanyard 3D interaktif milik ${name}. Tarik dan ayunkan kartu, atau klik untuk membalik sisi kartu.`
+  );
+  canvas.style.touchAction = 'pan-y';
+
+  const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const scene = new THREE.Scene();
+  const environment = buildStudioEnvironment(renderer);
+  scene.environment = environment.texture;
+
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+  keyLight.position.set(-2.5, 4, 6);
+  const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+  fillLight.position.set(3, -1, 4);
+  scene.add(keyLight, fillLight);
+
+  // Textures (Zero Gradients)
+  const grain = buildGrainTexture();
+  const weave = buildWeaveTexture();
+  let frontTexture = new THREE.CanvasTexture(paintFrontCard(name, role, location, null));
+  frontTexture.colorSpace = THREE.SRGBColorSpace;
+  frontTexture.anisotropy = anisotropy;
+
+  const backTexture = new THREE.CanvasTexture(paintBackCard(headline, email, location));
+  backTexture.colorSpace = THREE.SRGBColorSpace;
+  backTexture.anisotropy = anisotropy;
+
+  const strapArt = paintStrapTextureCanvas(strapText);
+  const strapTexture = new THREE.CanvasTexture(strapArt.canvas);
+  strapTexture.colorSpace = THREE.SRGBColorSpace;
+  strapTexture.anisotropy = anisotropy;
+  strapTexture.wrapS = THREE.ClampToEdgeWrapping;
+  strapTexture.wrapT = THREE.RepeatWrapping;
+  const tileRatio = strapArt.tileRatio;
+  weave.repeat.set(2, 2 * tileRatio);
+
+  // Materials (Glossy finish, clean silver brushed metal, woven Sapphire strap)
+  const frontMaterial = new THREE.MeshPhysicalMaterial({
+    map: frontTexture,
+    normalMap: grain,
+    normalScale: new THREE.Vector2(0.06, 0.06),
+    roughness: 0.4,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+  });
+
+  const backMaterial = new THREE.MeshPhysicalMaterial({
+    map: backTexture,
+    normalMap: grain,
+    normalScale: new THREE.Vector2(0.06, 0.06),
+    roughness: 0.4,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+  });
+
+  const edgeMaterial = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(CARD_DARK_BG),
+    roughness: 0.32,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+  });
+
+  const metalMaterial = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#d9dce2'),
+    metalness: 1,
+    roughness: 0.16,
+  });
+
+  const bandMaterial = new THREE.MeshStandardMaterial({
+    map: strapTexture,
+    normalMap: weave,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.72,
+    metalness: 0.04,
+    side: THREE.DoubleSide,
+  });
+
+  // Card Assembly (with real punched slot hole & looped silver ring)
+  const layout = createCardLayout();
+  const cardGeoms = buildCardGeometry(layout);
+  const cardGroup = new THREE.Group();
+
+  const bodyMesh = new THREE.Mesh(cardGeoms.body, edgeMaterial);
+  const frontMesh = new THREE.Mesh(cardGeoms.face, frontMaterial);
+  const backFaceGeom = cardGeoms.face.clone();
+  const backMesh = new THREE.Mesh(backFaceGeom, backMaterial);
+  frontMesh.position.z = THICKNESS / 2 + BEVEL + 0.0006;
+  backMesh.rotation.y = Math.PI;
+  backMesh.position.z = -(THICKNESS / 2 + BEVEL + 0.0006);
+
+  const ringGeom = new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72);
+  const ringMesh = new THREE.Mesh(ringGeom, metalMaterial);
+  ringMesh.rotation.y = Math.PI / 2 - 0.7;
+  ringMesh.position.set(0, layout.ringY, 0);
+
+  cardGroup.add(bodyMesh, frontMesh, backMesh, ringMesh);
+  scene.add(cardGroup);
+
+  // Curved 4-Column Ribbon Band
+  const strapScale = STRAP_BASE_WIDTH * STRAP_WIDTH_MULT;
+  const bandGeometry = buildBandGeometry(SAMPLES);
+  const bandMesh = new THREE.Mesh(bandGeometry, bandMaterial);
+  bandMesh.frustumCulled = false;
+  scene.add(bandMesh);
+
+  // Brushed Silver Clamp + Eyelet Hardware
+  const clampGroup = new THREE.Group();
+  const clampGeom = buildClampGeometry(strapScale);
+  const clampMesh = new THREE.Mesh(clampGeom, metalMaterial);
+  clampMesh.position.y = EYELET_RADIUS + CLAMP_BODY / 2 - 0.004;
+  const eyeletGeom = new THREE.TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40);
+  const eyeletMesh = new THREE.Mesh(eyeletGeom, metalMaterial);
+  clampGroup.add(clampMesh, eyeletMesh);
+  scene.add(clampGroup);
+
+  // Physics State
+  const sim = createSimulation();
+  const controls: THREE.Vector3[] = [];
+  const mouth = new THREE.Vector3();
+  const tuck = new THREE.Vector3();
+  const curve = new THREE.CatmullRomCurve3(controls, false, 'centripetal');
+  const view = { width: 1, height: 1 };
+
+  const points = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+  const sides = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+  const bends = BAND_BEND.map((angle) => [Math.cos(angle), Math.sin(angle)] as [number, number]);
+  const work = {
+    tangent: new THREE.Vector3(),
+    toCamera: new THREE.Vector3(),
+    basis: new THREE.Matrix4(),
+    up: new THREE.Vector3(),
+    across: new THREE.Vector3(),
+    facing: new THREE.Vector3(),
+    end: new THREE.Vector3(),
+  };
+
+  let raf = 0;
+  let last = performance.now();
+  let time = 0;
+  let visible = true;
+  let scrolling = false;
+  let scrollResumeTimer: number | null = null;
+  let alive = true;
+  let placed = false;
+  let hovering = false;
+  let press: Press | null = null;
+
+  // UI/UX Pro Max: Reactive prefers-reduced-motion listener
+  const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedMotionMq.matches;
+  const onMotionChange = (e: MediaQueryListEvent) => {
+    reducedMotion = e.matches;
+    if (reducedMotion) {
+      placeHanging(sim, layout, false);
+      render();
+    } else {
+      start();
+    }
+  };
+  reducedMotionMq.addEventListener('change', onMotionChange);
+
+  const getPhysics = (): Physics => {
+    const gravityValue = 40;
+    const weight = 40;
+    const springy = 0.5;
+    const settle = 0.55;
+    return {
+      gravity: gravityValue,
+      hold: weight * mix(2.2, 5.5, springy),
+      stiffness: weight * 10 * JOINTS,
+      spring: weight * mix(0.1, 0.4, springy) * JOINTS,
+      bandDamping: weight * mix(0.3, 0.08, springy) * JOINTS,
+      linearDrag: 0.25 * Math.pow(16, settle),
+      angularDrag: 0.5 * Math.pow(12, settle),
+      air: 0.15,
+      broadside: 0.5,
+      spinAir: 0.03,
+      nodeDrag: 2.2,
+      nodeAir: 0.2,
+      twist: 30,
+      twistDamping: 3.4,
+      grip: 40,
+      gripDamping: 6,
+      // Zero idle breeze allows the WebGL rAF loop to sleep at 0% GPU once settled!
+      breeze: 0,
+    };
+  };
+
+  const frameView = () => {
+    const aspect = view.width / Math.max(view.height, 1);
+    let viewHeight = layout.height / CARD_VIEW_SIZE;
+    const minimumWidth = layout.width / 0.72;
+    if (viewHeight * aspect < minimumWidth) viewHeight = minimumWidth / aspect;
+
+    camera.aspect = aspect;
+    camera.position.set(0, 0, viewHeight / 2 / Math.tan((FOV * Math.PI) / 360));
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    const anchorY = viewHeight / 2 + 0.2;
+    const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, STRAP_LENGTH_RATIO);
+    const hangTop = cardTop + (layout.hangY - layout.height / 2);
+    sim.anchor.set(0, anchorY, 0);
+    configureSimulation(sim, layout, Math.max(0.6, anchorY - hangTop));
+    sim.nodes[0].copy(sim.anchor);
+    sim.previous[0].copy(sim.anchor);
+  };
+
+  const updateBand = () => {
+    const hang = sim.nodes[JOINTS];
+    const reach = EYELET_RADIUS + CLAMP_BODY + 0.05;
+    let guide = JOINTS - 1;
+    while (guide > 0 && sim.nodes[guide].distanceTo(hang) < reach * 1.1) guide--;
+
+    const axis = work.up.subVectors(sim.nodes[guide], hang);
+    if (axis.lengthSq() < 1e-8) axis.set(0, 1, 0).applyQuaternion(sim.body.quaternion);
+    axis.normalize();
+
+    mouth.copy(hang).addScaledVector(axis, reach);
+    tuck.copy(hang).addScaledVector(axis, EYELET_RADIUS + CLAMP_BODY * 0.35);
+
+    controls.length = 0;
+    for (let i = 0; i <= guide; i++) controls.push(sim.nodes[i]);
+    controls.push(mouth, tuck);
+    curve.updateArcLengths();
+
+    for (let i = 0; i < SAMPLES; i++) curve.getPointAt(i / (SAMPLES - 1), points[i]);
+    const length = curve.getLength();
+    const held = 1 - mouth.distanceTo(tuck) / Math.max(length, 0.001);
+
+    const position = bandGeometry.getAttribute('position');
+    const normal = bandGeometry.getAttribute('normal');
+    const uv = bandGeometry.getAttribute('uv');
+    const columns = BAND_COLUMNS.length;
+    const restLength = sim.rest * JOINTS;
+    const repeats = restLength / (strapScale * tileRatio);
+    const width = strapScale / Math.pow(Math.max(1, length / Math.max(restLength, 0.001)), 0.35);
+
+    const { tangent, toCamera, across, facing } = work;
+    for (let i = 0; i < SAMPLES; i++) {
+      tangent.subVectors(points[Math.min(SAMPLES - 1, i + 1)], points[Math.max(0, i - 1)]);
+      if (tangent.lengthSq() < 1e-12) tangent.set(0, -1, 0);
+      tangent.normalize();
+      toCamera.subVectors(camera.position, points[i]).normalize();
+      const side = sides[i].crossVectors(toCamera, tangent);
+      if (side.lengthSq() < 1e-10) {
+        side.copy(i > 0 ? sides[i - 1] : scratch.a.set(1, 0, 0));
+      }
+      side.normalize();
+      if (i > 0 && side.dot(sides[i - 1]) < 0) side.negate();
+
+      const angle = -sim.twist * Math.pow(Math.min(1, i / (SAMPLES - 1) / Math.max(held, 0.05)), 1.3);
+      facing.crossVectors(tangent, side);
+      across.copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(facing, Math.sin(angle));
+      facing.crossVectors(tangent, across);
+
+      const p = points[i];
+      const v = (1 - i / (SAMPLES - 1)) * repeats;
+      for (let c = 0; c < columns; c++) {
+        const k = i * columns + c;
+        const offset = (BAND_COLUMNS[c] - 0.5) * width;
+        const [bendCos, bendSin] = bends[c];
+        position.setXYZ(k, p.x + across.x * offset, p.y + across.y * offset, p.z + across.z * offset);
+        normal.setXYZ(
+          k,
+          facing.x * bendCos + across.x * bendSin,
+          facing.y * bendCos + across.y * bendSin,
+          facing.z * bendCos + across.z * bendSin
+        );
+        uv.setXY(k, BAND_COLUMNS[c], v);
+      }
+    }
+
+    work.end.copy(across);
+    position.needsUpdate = true;
+    normal.needsUpdate = true;
+    uv.needsUpdate = true;
+
+    across.copy(work.end).addScaledVector(axis, -work.end.dot(axis)).normalize();
+    facing.crossVectors(across, axis).normalize();
+    work.basis.makeBasis(across, axis, facing);
+    clampGroup.quaternion.setFromRotationMatrix(work.basis);
+    clampGroup.position.copy(hang);
+  };
+
+  const render = () => {
+    cardGroup.position.copy(sim.body.position);
+    cardGroup.quaternion.copy(sim.body.quaternion);
+    updateBand();
+    renderer.render(scene, camera);
+  };
+
+  const start = () => {
+    if (raf || !visible || !alive || scrolling) return;
+    sim.calm = 0;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+
+  const tick = (now: number) => {
+    raf = 0;
+    if (!alive || scrolling) return;
+    const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
+    last = now;
+    time += dt;
+
+    const current = getPhysics();
+    stepSimulation(sim, dt, current, time);
+
+    const body = sim.body;
+    if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
+      sim.grab = null;
+      placeHanging(sim, layout, false);
+    }
+
+    render();
+    const resting = sim.calm > 0.65 && !sim.grab && current.breeze === 0;
+    if (visible && !document.hidden && !resting) {
+      raf = requestAnimationFrame(tick);
+    }
+  };
+
+  // Load actual portrait photo `tiyoy.jpeg` asynchronously + await web fonts
+  const loadFrontPortrait = async () => {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Proceed with fallback fonts
+    }
+
+    const avatarImg = await new Promise<HTMLImageElement | null>((resolve) => {
+      if (!avatarUrl) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.decoding = 'async';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = avatarUrl;
+    });
+
+    if (!alive) return;
+
+    const upgradedFront = new THREE.CanvasTexture(paintFrontCard(name, role, location, avatarImg));
+    upgradedFront.colorSpace = THREE.SRGBColorSpace;
+    upgradedFront.anisotropy = anisotropy;
+    frontMaterial.map = upgradedFront;
+    frontMaterial.needsUpdate = true;
+    frontTexture.dispose();
+    frontTexture = upgradedFront;
+
+    render();
+    onReady?.();
+    start();
+  };
+
+  // Raycasting, Drag & Click-to-Flip
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  const toPointer = (event: { clientX: number; clientY: number }) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(pointer, camera);
+  };
+
+  const pickCard = () => {
+    cardGroup.updateMatrixWorld();
+    const hits = raycaster.intersectObjects([bodyMesh, frontMesh, backMesh], false);
+    return hits[0] || null;
+  };
+
+  const setCursor = (value: string) => {
+    if (canvas.style.cursor !== value) canvas.style.cursor = value;
+  };
+
+  const flipCard = (hitPoint?: THREE.Vector3) => {
+    const body = sim.body;
+    const up = scratch.a.set(0, 1, 0).applyQuaternion(body.quaternion);
+    let direction = sim.turn > 0 ? -1 : 1;
+    if (sim.turn === 0 && hitPoint) {
+      const away = scratch.c.subVectors(hitPoint, camera.position).normalize();
+      direction = scratch.b.subVectors(hitPoint, body.position).cross(away).dot(up) < 0 ? -1 : 1;
+    }
+    sim.turn = sim.turn === 0 ? Math.PI * direction : 0;
+    if (reducedMotion) {
+      body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), sim.turn);
+      sim.twist = sim.turn;
+      sim.twistRaw = sim.turn;
+      render();
+    } else {
+      body.angular.addScaledVector(up, FLIP_SPIN * direction);
+      start();
+    }
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button > 0) return;
+    toPointer(event);
+    const hit = pickCard();
+    if (!hit) return;
+
+    sim.grab = {
+      local: hit.point
+        .clone()
+        .sub(sim.body.position)
+        .applyQuaternion(sim.body.quaternion.clone().invert()),
+      rotation: sim.body.quaternion.clone(),
+      reach: hit.distance,
+      from: hit.point.clone(),
+      target: hit.point.clone(),
+    };
+    press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
+    canvas.setPointerCapture?.(event.pointerId);
+    setCursor('grabbing');
+    event.preventDefault();
+    start();
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    toPointer(event);
+    if (sim.grab) {
+      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) {
+        press = null;
+      }
+      raycaster.ray.at(sim.grab.reach, sim.grab.target);
+      start();
+      return;
+    }
+    if (event.pointerType === 'touch') return;
+    hovering = !!pickCard();
+    setCursor(hovering ? 'grab' : '');
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    if (!sim.grab) return;
+    sim.grab = null;
+    if (press && event.type === 'pointerup' && performance.now() - press.time < 450) {
+      flipCard(press.point);
+    }
+    press = null;
+    canvas.releasePointerCapture?.(event.pointerId);
+    setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
+    start();
+  };
+
+  const onTouchStart = (event: TouchEvent) => {
+    if (event.touches.length !== 1) return;
+    toPointer(event.touches[0]);
+    if (pickCard()) event.preventDefault();
+  };
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('lostpointercapture', onPointerUp);
+  canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+
+  // ResizeObserver (UI/UX Pro Max — DPR capped at 1.5 for crisp visuals at ~44% lower GPU cost)
+  const resize = () => {
+    view.width = Math.max(1, container.clientWidth);
+    view.height = Math.max(1, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(view.width, view.height, false);
+    frameView();
+    if (!placed) {
+      placeHanging(sim, layout, !reducedMotion);
+      placed = true;
+    }
+    render();
+    start();
+  };
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(container);
+
+  const intersectionObserver = new IntersectionObserver(
+    ([entry]) => {
+      visible = entry?.isIntersecting ?? true;
+      if (!visible && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (visible && !scrolling && sim.calm < 0.65) {
+        start();
+      }
+    },
+    { threshold: 0.08 }
+  );
+  intersectionObserver.observe(container);
+
+  // Immediately yield GPU to browser scroll compositor while user is actively scrolling
+  const onWindowScroll = () => {
+    if (sim.grab) return;
+    scrolling = true;
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    if (scrollResumeTimer !== null) {
+      window.clearTimeout(scrollResumeTimer);
+    }
+    scrollResumeTimer = window.setTimeout(() => {
+      scrolling = false;
+      if (visible && !document.hidden && sim.calm < 0.65) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    }, 150);
+  };
+  window.addEventListener('scroll', onWindowScroll, { passive: true });
+
+  const onVisibility = () => {
+    if (document.hidden && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    } else if (!document.hidden && visible && !scrolling && sim.calm < 0.65) {
+      start();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  resize();
+  void loadFrontPortrait();
+
+  return {
+    flip() {
+      flipCard();
+    },
+    reset() {
+      sim.grab = null;
+      placeHanging(sim, layout, false);
+      render();
+      start();
+    },
+    dispose() {
+      alive = false;
+      cancelAnimationFrame(raf);
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', onWindowScroll);
+      if (scrollResumeTimer !== null) window.clearTimeout(scrollResumeTimer);
+      reducedMotionMq.removeEventListener('change', onMotionChange);
+
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('lostpointercapture', onPointerUp);
+      canvas.removeEventListener('touchstart', onTouchStart);
+
+      // Explicit GPU disposal
+      cardGeoms.body.dispose();
+      cardGeoms.face.dispose();
+      backFaceGeom.dispose();
+      ringGeom.dispose();
+      bandGeometry.dispose();
+      clampGeom.dispose();
+      eyeletGeom.dispose();
+
+      frontMaterial.dispose();
+      backMaterial.dispose();
+      edgeMaterial.dispose();
+      metalMaterial.dispose();
+      bandMaterial.dispose();
+
+      frontTexture.dispose();
+      backTexture.dispose();
+      strapTexture.dispose();
+      grain.dispose();
+      weave.dispose();
+      environment.dispose();
+      renderer.dispose();
+    },
+  };
+}

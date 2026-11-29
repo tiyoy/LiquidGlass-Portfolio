@@ -1,0 +1,305 @@
+---
+import { Quote, ChevronLeft, ChevronRight, Pause, Play } from '@lucide/astro';
+import { TESTIMONIALS } from '../data/testimonials';
+---
+
+<section
+  id="testimoni"
+  class="mt-14 sm:mt-20 pt-3 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6"
+  aria-labelledby="testimonials-heading"
+>
+  <div class="mx-auto max-w-6xl">
+    <!-- Section Header -->
+    <div data-reveal="up" class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs sm:text-sm uppercase tracking-[0.16em] text-sapphire-ink">
+          05 / Testimoni
+        </p>
+        <h2
+          id="testimonials-heading"
+          class="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight"
+        >
+          Apa Kata Klien &amp; Rekan Kolaborasi
+        </h2>
+      </div>
+
+      <!-- Accessible Carousel Controls (UI/UX Pro Max: Prev, Next, Pause + keyboard operable) -->
+      <div class="flex items-center gap-2">
+        <span
+          id="testimonial-live-status"
+          aria-live="polite"
+          class="mr-2 font-mono text-xs text-ink-muted"
+        >
+          01 / 0{TESTIMONIALS.length}
+        </span>
+
+        <button
+          id="testimonial-prev-btn"
+          type="button"
+          class="liquid-glass inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
+          aria-label="Testimoni sebelumnya"
+        >
+          <ChevronLeft class="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <button
+          id="testimonial-next-btn"
+          type="button"
+          class="liquid-glass inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
+          aria-label="Testimoni berikutnya"
+        >
+          <ChevronRight class="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <button
+          id="testimonial-pause-btn"
+          type="button"
+          aria-pressed="false"
+          class="liquid-glass inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
+          aria-label="Jeda rotasi otomatis testimoni"
+        >
+          <Pause id="icon-testi-pause" class="h-4 w-4 block" aria-hidden="true" />
+          <Play id="icon-testi-play" class="h-4 w-4 hidden" aria-hidden="true" />
+          <span id="testi-pause-label">Jeda</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Quote Showcase + Selector List -->
+    <div
+      id="testimonial-carousel"
+      class="mt-7 sm:mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Daftar testimoni klien"
+    >
+      <!-- Active Slide Panel -->
+      <div
+        data-reveal="scale"
+        data-reveal-delay="70"
+        class="lg:col-span-8 liquid-glass rounded-3xl p-7 sm:p-10 flex flex-col justify-between"
+      >
+        <div>
+          <span
+            class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-sapphire-tint border border-sapphire-border text-sapphire-ink"
+            aria-hidden="true"
+          >
+            <Quote class="h-5 w-5" />
+          </span>
+
+          {
+            TESTIMONIALS.map((item, idx) => (
+              <figure
+                data-testimonial-slide={idx}
+                class:list={[idx !== 0 && 'hidden']}
+              >
+                <blockquote class="mt-6 font-display text-xl sm:text-2xl font-medium text-ink leading-relaxed">
+                  &ldquo;{item.quote}&rdquo;
+                </blockquote>
+
+                <figcaption class="mt-8 pt-6 border-t border-border flex flex-wrap items-center justify-between gap-4">
+                  <div class="flex items-center gap-3.5">
+                    <span
+                      class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sapphire font-display text-sm font-bold text-on-sapphire"
+                      aria-hidden="true"
+                    >
+                      {item.initials}
+                    </span>
+                    <div>
+                      <p class="font-display text-base font-bold text-ink">{item.author}</p>
+                      <p class="text-sm text-ink-muted">
+                        {item.role} · {item.organization}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span class="rounded-full border border-border bg-surface/80 px-3 py-1.5 font-mono text-xs text-ink-secondary">
+                    {item.projectContext}
+                  </span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- Direct Clickable Author Index (Accessible Non-Drag Switcher) -->
+      <div data-reveal="up" data-reveal-delay="140" class="lg:col-span-4 flex flex-col gap-3">
+        {
+          TESTIMONIALS.map((item, idx) => (
+            <button
+              type="button"
+              data-testimonial-tab={idx}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+              class:list={[
+                'testimonial-tab liquid-glass rounded-2xl p-4 sm:p-5 text-left transition-colors cursor-pointer flex items-center gap-3.5',
+                idx === 0
+                  ? 'border-sapphire-border bg-sapphire-tint/70'
+                  : 'hover:border-sapphire-border',
+              ]}
+            >
+              <span
+                class:list={[
+                  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold transition-colors',
+                  idx === 0
+                    ? 'bg-sapphire text-on-sapphire'
+                    : 'bg-surface border border-border text-ink-secondary',
+                ]}
+              >
+                {item.initials}
+              </span>
+              <div class="min-w-0">
+                <p class="font-display text-sm font-bold text-ink truncate">{item.author}</p>
+                <p class="text-xs text-ink-muted truncate">{item.role}</p>
+                <p class="mt-0.5 font-mono text-[11px] text-sapphire-ink truncate">
+                  {item.projectContext}
+                </p>
+              </div>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const carousel = document.getElementById('testimonial-carousel');
+  const slides = Array.from(document.querySelectorAll<HTMLElement>('[data-testimonial-slide]'));
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-testimonial-tab]'));
+  const prevBtn = document.getElementById('testimonial-prev-btn');
+  const nextBtn = document.getElementById('testimonial-next-btn');
+  const pauseBtn = document.getElementById('testimonial-pause-btn');
+  const pauseIcon = document.getElementById('icon-testi-pause');
+  const playIcon = document.getElementById('icon-testi-play');
+  const pauseLabel = document.getElementById('testi-pause-label');
+  const statusEl = document.getElementById('testimonial-live-status');
+
+  if (slides.length > 0) {
+    let current = 0;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let userPaused = mq.matches;
+    let isPointerOrFocusInside = false;
+    let isSectionVisible = false;
+    let intervalId: number | null = null;
+
+    function syncPauseUi() {
+      if (!pauseBtn) return;
+      pauseBtn.setAttribute('aria-pressed', String(userPaused));
+      pauseBtn.setAttribute(
+        'aria-label',
+        userPaused ? 'Lanjutkan rotasi otomatis testimoni' : 'Jeda rotasi otomatis testimoni'
+      );
+      pauseIcon?.classList.toggle('hidden', userPaused);
+      playIcon?.classList.toggle('hidden', !userPaused);
+      if (pauseLabel) {
+        pauseLabel.textContent = userPaused ? 'Putar' : 'Jeda';
+      }
+    }
+
+    function showSlide(index: number) {
+      current = (index + slides.length) % slides.length;
+
+      slides.forEach((slide, i) => {
+        slide.classList.toggle('hidden', i !== current);
+      });
+
+      tabs.forEach((tab, i) => {
+        const active = i === current;
+        tab.setAttribute('aria-pressed', String(active));
+        tab.classList.toggle('border-sapphire-border', active);
+        const avatar = tab.querySelector('span');
+        if (avatar) {
+          avatar.classList.toggle('bg-sapphire', active);
+          avatar.classList.toggle('text-on-sapphire', active);
+          avatar.classList.toggle('bg-surface', !active);
+          avatar.classList.toggle('border', !active);
+          avatar.classList.toggle('border-border', !active);
+          avatar.classList.toggle('text-ink-secondary', !active);
+        }
+      });
+
+      if (statusEl) {
+        statusEl.textContent = `0${current + 1} / 0${slides.length}`;
+      }
+    }
+
+    function restartTimer() {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+      if (!userPaused && !isPointerOrFocusInside && isSectionVisible && !document.hidden && !mq.matches) {
+        intervalId = window.setInterval(() => {
+          showSlide(current + 1);
+        }, 6500);
+      }
+    }
+
+    if (carousel) {
+      const testiObserver = new IntersectionObserver(
+        ([entry]) => {
+          isSectionVisible = entry?.isIntersecting ?? false;
+          restartTimer();
+        },
+        { threshold: 0.1 }
+      );
+      testiObserver.observe(carousel);
+    }
+
+    document.addEventListener('visibilitychange', restartTimer);
+
+    prevBtn?.addEventListener('click', () => {
+      showSlide(current - 1);
+      restartTimer();
+    });
+
+    nextBtn?.addEventListener('click', () => {
+      showSlide(current + 1);
+      restartTimer();
+    });
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        showSlide(idx);
+        restartTimer();
+      });
+    });
+
+    pauseBtn?.addEventListener('click', () => {
+      userPaused = !userPaused;
+      syncPauseUi();
+      restartTimer();
+    });
+
+    // UI/UX Pro Max: Pause auto-advance on hover and keyboard focus
+    carousel?.addEventListener('mouseenter', () => {
+      isPointerOrFocusInside = true;
+      restartTimer();
+    });
+    carousel?.addEventListener('mouseleave', () => {
+      isPointerOrFocusInside = false;
+      restartTimer();
+    });
+    carousel?.addEventListener('focusin', () => {
+      isPointerOrFocusInside = true;
+      restartTimer();
+    });
+    carousel?.addEventListener('focusout', () => {
+      isPointerOrFocusInside = false;
+      restartTimer();
+    });
+
+    mq.addEventListener('change', (e) => {
+      if (e.matches) {
+        userPaused = true;
+      }
+      syncPauseUi();
+      restartTimer();
+    });
+
+    syncPauseUi();
+    showSlide(0);
+    restartTimer();
+  }
+</script>

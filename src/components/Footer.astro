@@ -1,0 +1,87 @@
+---
+import { ArrowUp, Mail } from '@lucide/astro';
+import GitHubIcon from './icons/GitHubIcon.astro';
+import { NAV_ITEMS, PROFILE } from '../data/profile';
+---
+
+<footer class="px-4 sm:px-6 pb-10 pt-8">
+  <div class="mx-auto max-w-6xl">
+    <div data-reveal="up" class="liquid-glass rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <!-- Brand & Tagline -->
+        <div>
+          <a
+            href="#beranda"
+            class="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-ink hover:text-sapphire-ink transition-colors"
+          >
+            <span
+              class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sapphire font-mono text-xs font-semibold text-on-sapphire"
+              aria-hidden="true"
+            >
+              CM
+            </span>
+            <span>
+              {PROFILE.brandWordmark}<span class="text-sapphire-ink">.</span>
+            </span>
+          </a>
+          <p class="mt-2 max-w-sm text-sm text-ink-muted">
+            Independent Web Developer · Fullstack Developer · Tech &amp; AI Enthusiast. Dibangun dengan Astro, Tailwind CSS, dan Three.js.
+          </p>
+        </div>
+
+        <!-- Quick Nav Links -->
+        <nav aria-label="Navigasi footer">
+          <ul class="flex flex-wrap items-center gap-x-5 gap-y-2" role="list">
+            {
+              NAV_ITEMS.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    class="inline-flex min-h-[36px] items-center text-sm font-medium text-ink-secondary hover:text-sapphire-ink transition-colors"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <a
+            href={PROFILE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface/75 text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors"
+            aria-label="GitHub Cecep Maulana"
+          >
+            <GitHubIcon class="h-[18px] w-[18px]" />
+          </a>
+          <a
+            href="#kontak"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface/75 text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors"
+            aria-label="Hubungi Cecep Maulana"
+          >
+            <Mail class="h-[18px] w-[18px]" aria-hidden="true" />
+          </a>
+          <a
+            href="#beranda"
+            class="inline-flex h-11 items-center gap-1.5 rounded-full bg-sapphire px-4 text-xs font-semibold text-on-sapphire hover:bg-sapphire-hover transition-colors"
+            aria-label="Kembali ke bagian atas halaman"
+          >
+            <ArrowUp class="h-4 w-4" aria-hidden="true" />
+            <span>Atas</span>
+          </a>
+        </div>
+      </div>
+
+      <div
+        class="mt-6 pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-ink-muted"
+      >
+        <p>&copy; 2026 {PROFILE.name}. Seluruh hak cipta dilindungi.</p>
+        <p class="font-mono">Liquid Glass Solid · Zero Gradient · Zero Emoji</p>
+      </div>
+    </div>
+  </div>
+</footer>

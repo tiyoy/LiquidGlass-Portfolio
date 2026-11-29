@@ -1,0 +1,156 @@
+---
+import { Image } from 'astro:assets';
+import { Layers, Server, Cpu, Terminal, MapPin, Clock, CircleCheck } from '@lucide/astro';
+import avatarAsset from '../assets/tiyoy.jpeg';
+import { PROFILE } from '../data/profile';
+
+const iconMap = {
+  layers: Layers,
+  server: Server,
+  cpu: Cpu,
+  terminal: Terminal,
+} as const;
+---
+
+<section
+  id="tentang-saya"
+  class="mt-14 sm:mt-20 pt-3 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6"
+  aria-labelledby="about-heading"
+>
+  <div class="mx-auto max-w-6xl">
+    <!-- Section Header -->
+    <div data-reveal="up" class="max-w-2xl">
+      <p class="font-mono text-xs sm:text-sm uppercase tracking-[0.16em] text-sapphire-ink">
+        02 / Tentang Saya
+      </p>
+      <h2
+        id="about-heading"
+        class="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight"
+      >
+        {PROFILE.aboutHeadline}
+      </h2>
+    </div>
+
+    <!-- Editorial Asymmetric Bento Grid -->
+    <div class="mt-7 sm:mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Portrait & Engineering Principles Card -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+        <div data-reveal="scale" data-reveal-delay="60" class="liquid-glass rounded-3xl p-5 sm:p-6">
+          <div class="relative overflow-hidden rounded-2xl border border-border bg-canvas-subtle aspect-square">
+            <Image
+              src={avatarAsset}
+              alt={`Potret ${PROFILE.name}`}
+              width={640}
+              height={640}
+              format="webp"
+              quality={88}
+              loading="lazy"
+              class="h-full w-full object-cover"
+            />
+            <div
+              class="absolute bottom-3 left-3 right-3 liquid-glass-strong rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2"
+            >
+              <div>
+                <p class="font-display text-sm font-bold text-ink">{PROFILE.name}</p>
+                <p class="font-mono text-[11px] text-sapphire-ink">@{PROFILE.githubUsername}</p>
+              </div>
+              <span
+                class="inline-flex items-center gap-1 rounded-full bg-sapphire-tint border border-sapphire-border px-2.5 py-1 font-mono text-[11px] font-medium text-sapphire-ink"
+              >
+                <CircleCheck class="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Aktif</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 gap-3 text-xs text-ink-secondary">
+            <div class="rounded-2xl border border-border bg-surface/65 p-3">
+              <div class="flex items-center gap-1.5 text-ink-muted">
+                <MapPin class="h-3.5 w-3.5 text-sapphire-ink" aria-hidden="true" />
+                <span class="font-mono uppercase tracking-wider text-[10px]">Lokasi</span>
+              </div>
+              <p class="mt-1 font-medium text-ink">{PROFILE.location}</p>
+            </div>
+            <div class="rounded-2xl border border-border bg-surface/65 p-3">
+              <div class="flex items-center gap-1.5 text-ink-muted">
+                <Clock class="h-3.5 w-3.5 text-sapphire-ink" aria-hidden="true" />
+                <span class="font-mono uppercase tracking-wider text-[10px]">Respons</span>
+              </div>
+              <p class="mt-1 font-medium text-ink">&lt; 24 Jam Kerja</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engineering Principles Card -->
+        <div data-reveal="up" data-reveal-delay="120" class="liquid-glass rounded-3xl p-5 sm:p-6">
+          <p class="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">
+            Prinsip Rekayasa
+          </p>
+          <ul class="mt-4 space-y-4" role="list">
+            {
+              PROFILE.engineeringPrinciples.map((item) => (
+                <li class="flex items-start gap-3.5">
+                  <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sapphire-tint border border-sapphire-border font-mono text-xs font-semibold text-sapphire-ink">
+                    {item.index}
+                  </span>
+                  <div>
+                    <h3 class="font-display text-sm font-bold text-ink">{item.title}</h3>
+                    <p class="mt-1 text-sm text-ink-muted leading-relaxed">{item.description}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Bio & Tech Stack Matrix -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+        <div data-reveal="up" data-reveal-delay="90" class="liquid-glass rounded-3xl p-6 sm:p-8">
+          <p class="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">
+            Profil Singkat
+          </p>
+          <div class="mt-4 space-y-4 text-base text-ink-secondary leading-relaxed">
+            {PROFILE.aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+        </div>
+
+        <!-- Structured Tech Stack Matrix (Zero Fake Percentage Bars) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {
+            PROFILE.techStack.map((group, idx) => {
+              const IconComp = iconMap[group.icon];
+              return (
+                <article
+                  data-reveal="scale"
+                  data-reveal-delay={String((idx % 2) * 80)}
+                  class="liquid-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between"
+                >
+                  <div>
+                    <div class="flex items-center gap-3">
+                      <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-sapphire-tint border border-sapphire-border text-sapphire-ink">
+                        <IconComp class="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h3 class="font-display text-base font-bold text-ink">{group.category}</h3>
+                      </div>
+                    </div>
+                    <p class="mt-3 text-sm text-ink-muted leading-relaxed">{group.summary}</p>
+                  </div>
+
+                  <ul class="mt-4 flex flex-wrap gap-2" role="list">
+                    {group.items.map((tech) => (
+                      <li class="rounded-full border border-border bg-surface/75 px-3 py-1 font-mono text-xs font-medium text-ink-secondary">
+                        {tech}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              );
+            })
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

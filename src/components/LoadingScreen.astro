@@ -1,0 +1,263 @@
+---
+import { PROFILE } from '../data/profile';
+---
+
+<div
+  id="app-loader"
+  role="status"
+  aria-live="polite"
+  aria-label={`Sedang memuat halaman portfolio ${PROFILE.name}`}
+  class="fixed inset-0 z-[100] flex items-center justify-center px-6 canvas-matrix transition-all duration-500 ease-out"
+>
+  <div class="liquid-glass-strong w-full max-w-[360px] rounded-3xl p-7 sm:p-8 text-center">
+    <!-- Reactive Circular Progress Ring + CM Monogram (Pure Solid SVG, Zero Gradients) -->
+    <div class="relative mx-auto flex h-24 w-24 items-center justify-center">
+      <svg
+        class="h-24 w-24 -rotate-90"
+        viewBox="0 0 96 96"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle
+          cx="48"
+          cy="48"
+          r="42"
+          stroke="var(--token-border)"
+          stroke-width="3.5"
+        />
+        <circle
+          id="loader-ring"
+          cx="48"
+          cy="48"
+          r="42"
+          stroke="var(--token-sapphire-ink)"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          stroke-dasharray="263.89"
+          stroke-dashoffset="263.89"
+        />
+      </svg>
+
+      <div
+        id="loader-emblem"
+        class="absolute flex h-14 w-14 items-center justify-center rounded-2xl bg-sapphire font-mono text-base font-semibold text-on-sapphire transition-transform duration-300"
+        aria-hidden="true"
+      >
+        CM
+      </div>
+    </div>
+
+    <!-- Reactive Tabular Percentage Indicator (0% - 100%) -->
+    <div class="mt-6 flex items-baseline justify-center gap-0.5 font-mono tabular-nums">
+      <span
+        id="loader-percent"
+        class="font-display text-5xl font-bold tracking-tight text-ink"
+      >
+        0
+      </span>
+      <span class="font-display text-2xl font-bold text-sapphire-ink">%</span>
+    </div>
+
+    <!-- Main Status Label + Reactive Phase Text -->
+    <p class="mt-2 font-display text-base font-semibold text-ink">
+      Sedang memuat
+    </p>
+    <p id="loader-phase" class="mt-1 font-mono text-xs text-ink-muted">
+      Menyiapkan antarmuka...
+    </p>
+
+    <!-- Crisp Solid Sapphire Progress Track (GPU-composited scaleX, Zero Gradient) -->
+    <div class="mt-6">
+      <div
+        class="h-1.5 w-full overflow-hidden rounded-full bg-border"
+        role="progressbar"
+        id="loader-progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        aria-label="Progres memuat halaman"
+      >
+        <div
+          id="loader-bar"
+          class="h-full w-full origin-left rounded-full bg-sapphire"
+          style="transform: scaleX(0);"
+        ></div>
+      </div>
+
+      <div class="mt-2 flex items-center justify-between font-mono text-[10px] text-ink-muted">
+        <span>0%</span>
+        <span>{PROFILE.name.toUpperCase()}</span>
+        <span>100%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <style>
+    #app-loader {
+      display: none !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  (() => {
+    const loader = document.getElementById('app-loader');
+    const percentEl = document.getElementById('loader-percent');
+    const phaseEl = document.getElementById('loader-phase');
+    const barEl = document.getElementById('loader-bar');
+    const barWrap = document.getElementById('loader-progressbar');
+    const ringEl = document.getElementById('loader-ring') as SVGCircleElement | null;
+    const emblemEl = document.getElementById('loader-emblem');
+
+    if (!loader) {
+      window.dispatchEvent(new CustomEvent('cm:page-ready'));
+      return;
+    }
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      loader.remove();
+      document.documentElement.classList.remove('is-loading');
+      window.dispatchEvent(new CustomEvent('cm:page-ready'));
+      return;
+    }
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // 263.89378...
+    let current = 0;
+    let target = 18;
+    let fontsDone = false;
+    let windowDone = document.readyState === 'complete';
+    let lanyardDone = Boolean((window as Window & { __cmLanyardReady?: boolean }).__cmLanyardReady);
+    let finished = false;
+    let rafId = 0;
+
+    function recomputeTarget() {
+      let next = 18;
+      if (fontsDone) next += 26; // 44%
+      if (windowDone) next += 26; // 70%
+      if (lanyardDone) next += 30; // 100%
+      target = Math.max(target, Math.min(100, next));
+
+      if (phaseEl) {
+        if (target >= 100) {
+          phaseEl.textContent = 'Siap ditampilkan';
+        } else if (windowDone && !lanyardDone) {
+          phaseEl.textContent = 'Merender Lanyard 3D...';
+        } else if (fontsDone) {
+          phaseEl.textContent = 'Memuat aset halaman...';
+        } else {
+          phaseEl.textContent = 'Memuat tipografi & tata letak...';
+        }
+      }
+    }
+
+    // Milestone 1: Fonts
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        fontsDone = true;
+        recomputeTarget();
+      });
+    } else {
+      fontsDone = true;
+    }
+
+    // Milestone 2: Window assets
+    if (windowDone) {
+      recomputeTarget();
+    } else {
+      window.addEventListener(
+        'load',
+        () => {
+          windowDone = true;
+          recomputeTarget();
+        },
+        { once: true }
+      );
+    }
+
+    // Milestone 3: Three.js 3D Lanyard ready
+    window.addEventListener(
+      'cm:lanyard-ready',
+      () => {
+        lanyardDone = true;
+        recomputeTarget();
+      },
+      { once: true }
+    );
+
+    // Failsafe cap: never block visitor longer than 2.2 seconds even on slow WebGL/network
+    const failsafeTimer = globalThis.setTimeout(() => {
+      fontsDone = true;
+      windowDone = true;
+      lanyardDone = true;
+      recomputeTarget();
+    }, 2200);
+
+    function finishLoader() {
+      if (finished) return;
+      finished = true;
+      globalThis.clearTimeout(failsafeTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+
+      // Snap visually to exact 100%
+      renderProgress(100);
+      if (phaseEl) phaseEl.textContent = 'Siap ditampilkan';
+      if (emblemEl) emblemEl.style.transform = 'scale(1.06)';
+
+      globalThis.setTimeout(() => {
+        document.documentElement.classList.remove('is-loading');
+        loader?.classList.add('loader-exit');
+        (window as Window & { __cmPageReady?: boolean }).__cmPageReady = true;
+        window.dispatchEvent(new CustomEvent('cm:page-ready'));
+
+        globalThis.setTimeout(() => {
+          loader?.remove();
+        }, 440);
+      }, 190);
+    }
+
+    function renderProgress(value: number) {
+      const clamped = Math.max(0, Math.min(100, value));
+      const rounded = Math.round(clamped);
+      const ratio = clamped / 100;
+
+      if (percentEl) percentEl.textContent = String(rounded);
+      if (barEl) barEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      if (barWrap) barWrap.setAttribute('aria-valuenow', String(rounded));
+      if (ringEl) {
+        const offset = RING_CIRCUMFERENCE * (1 - ratio);
+        ringEl.style.strokeDashoffset = offset.toFixed(2);
+      }
+    }
+
+    let lastTime = performance.now();
+
+    function tick(now: number) {
+      if (finished) return;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // Subtle creep up to 94% while waiting for final milestone so counter feels alive & reactive
+      if (target < 100 && current < Math.min(target + 14, 94)) {
+        target = Math.min(94, target + dt * 12);
+      }
+
+      const diff = target - current;
+      const speed = target >= 100 ? 11 : 6.5;
+      current += diff * Math.min(1, dt * speed);
+
+      if (target >= 100 && current >= 99.4) {
+        finishLoader();
+        return;
+      }
+
+      renderProgress(current);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    recomputeTarget();
+    rafId = requestAnimationFrame(tick);
+  })();
+</script>

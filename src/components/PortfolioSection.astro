@@ -1,0 +1,555 @@
+---
+import {
+  ExternalLink,
+  Star,
+  GitFork,
+  Calendar,
+  Search,
+  X,
+  ArrowUpRight,
+  ChevronDown,
+  FolderGit2,
+  RefreshCw,
+} from '@lucide/astro';
+import GitHubIcon from './icons/GitHubIcon.astro';
+import { PROFILE } from '../data/profile';
+import type { PortfolioProject } from '../lib/github';
+
+interface Props {
+  projects: PortfolioProject[];
+  totalPublicRepos: number;
+  liveDemoCount: number;
+  source: 'live-api' | 'fallback-snapshot';
+}
+
+const { projects, totalPublicRepos, liveDemoCount, source } = Astro.props;
+
+const INITIAL_VISIBLE = 9;
+const filterOptions = [
+  { key: 'all', label: 'Semua' },
+  { key: 'live', label: `Live Demo (${liveDemoCount})` },
+  { key: 'TypeScript', label: 'TypeScript' },
+  { key: 'JavaScript', label: 'JavaScript' },
+  { key: 'Web App', label: 'Web App' },
+  { key: 'EdTech', label: 'EdTech' },
+  { key: 'AI & Logic', label: 'AI & Logic' },
+  { key: 'Utility', label: 'Utility' },
+];
+---
+
+<section
+  id="portfolio"
+  class="mt-14 sm:mt-20 pt-3 sm:pt-4 pb-12 sm:pb-16 px-4 sm:px-6"
+  aria-labelledby="portfolio-heading"
+>
+  <div class="mx-auto max-w-6xl">
+    <!-- Section Header -->
+    <div data-reveal="up" class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs sm:text-sm uppercase tracking-[0.16em] text-sapphire-ink">
+          03 / Portfolio
+        </p>
+        <h2
+          id="portfolio-heading"
+          class="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight"
+        >
+          Proyek Terpilih Langsung dari GitHub
+        </h2>
+        <p class="mt-3 text-base text-ink-secondary">
+          Seluruh daftar proyek di bawah disinkronkan dari repositori publik{' '}
+          <a
+            href={PROFILE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-sm font-semibold text-sapphire-ink underline decoration-sapphire-border underline-offset-4 hover:decoration-sapphire-ink"
+          >github.com/{PROFILE.githubUsername}</a>{' '}
+          (<span id="portfolio-total-repos">{totalPublicRepos}</span> repositori publik,{' '}
+          <span id="portfolio-original-count">{projects.length}</span> proyek original).
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="portfolio-sync-btn"
+          type="button"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-surface/85 px-3.5 py-2 font-mono text-xs text-ink-secondary hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
+          aria-label="Sinkronkan ulang daftar repositori terbaru dari GitHub"
+          title="Cek repo terbaru dari GitHub sekarang"
+        >
+          <span class="h-2 w-2 rounded-full bg-sapphire" aria-hidden="true"></span>
+          <span id="portfolio-sync-label">
+            {source === 'live-api' ? 'GitHub Auto-Sync' : 'GitHub Snapshot'}
+          </span>
+          <RefreshCw id="portfolio-sync-icon" class="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+        </button>
+
+        <a
+          href={`${PROFILE.githubUrl}?tab=repositories`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-glass text-sm"
+        >
+          <GitHubIcon class="h-4 w-4 text-sapphire-ink" />
+          <span>Semua Repo</span>
+          <ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+
+    <!-- Interactive Filter & Search Toolbar (Liquid Glass) -->
+    <div data-reveal="up" data-reveal-delay="70" class="mt-6 sm:mt-7 liquid-glass rounded-3xl p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Category / Language Filter Pills -->
+        <div
+          class="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter proyek portfolio"
+        >
+          {
+            filterOptions.map((opt, idx) => (
+              <button
+                type="button"
+                data-filter-btn={opt.key}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+                class:list={[
+                  'filter-pill inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer border',
+                  idx === 0
+                    ? 'bg-sapphire text-on-sapphire border-sapphire'
+                    : 'bg-surface/75 text-ink-secondary border-border hover:border-sapphire-border hover:text-sapphire-ink',
+                ]}
+              >
+                {opt.label}
+              </button>
+            ))
+          }
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full lg:w-72 shrink-0">
+          <label for="portfolio-search" class="sr-only">Cari repositori GitHub</label>
+          <Search
+            class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted"
+            aria-hidden="true"
+          />
+          <input
+            id="portfolio-search"
+            type="search"
+            placeholder="Cari proyek atau stack..."
+            autocomplete="off"
+            class="w-full min-h-[44px] rounded-full border border-border bg-surface/85 pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted focus:border-sapphire-ink transition-colors"
+          />
+          <button
+            id="portfolio-search-clear"
+            type="button"
+            hidden
+            aria-label="Hapus kata kunci pencarian"
+            class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:text-ink cursor-pointer"
+          >
+            <X class="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3 pt-3 border-t border-border flex items-center justify-between text-xs text-ink-muted">
+        <p id="portfolio-count-status" aria-live="polite" class="font-mono">
+          Menampilkan {Math.min(INITIAL_VISIBLE, projects.length)} dari {projects.length} proyek original
+        </p>
+        <span class="hidden sm:inline font-mono">Urutan: Live Demo &amp; Pembaruan Terbaru</span>
+      </div>
+    </div>
+
+    <!-- Projects Grid -->
+    <div
+      id="portfolio-grid"
+      data-initial-visible={INITIAL_VISIBLE}
+      data-github-username={PROFILE.githubUsername}
+      class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+    >
+      {
+        projects.map((project, index) => (
+          <article
+            data-project-card
+            data-reveal="scale"
+            data-reveal-delay={String((index % 3) * 65)}
+            data-index={index}
+            data-slug={project.slug}
+            data-updated={project.updatedAt}
+            data-stars={project.stars}
+            data-live-url={project.liveUrl ?? ''}
+            data-language={project.language}
+            data-category={project.category}
+            data-has-live={project.liveUrl ? 'true' : 'false'}
+            data-search={`${project.title} ${project.slug} ${project.description} ${project.language} ${project.category} ${project.tags.join(' ')}`.toLowerCase()}
+            class:list={[
+              'liquid-glass liquid-glass-interactive rounded-3xl p-5 sm:p-6 flex flex-col justify-between',
+              index >= INITIAL_VISIBLE && 'hidden',
+            ]}
+          >
+            <div>
+              <!-- Top Metadata Bar -->
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center rounded-full bg-sapphire-tint border border-sapphire-border px-2.5 py-1 font-mono text-[11px] font-semibold text-sapphire-ink">
+                  {project.category}
+                </span>
+
+                <span class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+                  <span
+                    class="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={`background-color: ${project.languageColor};`}
+                    aria-hidden="true"
+                  />
+                  <span>{project.language}</span>
+                </span>
+              </div>
+
+              <!-- Title & Slug -->
+              <div class="mt-4">
+                <h3 class="font-display text-lg font-bold text-ink leading-snug">
+                  {project.title}
+                </h3>
+                <p class="mt-1 inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
+                  <FolderGit2 class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span class="truncate">{PROFILE.githubUsername}/{project.slug}</span>
+                </p>
+              </div>
+
+              <!-- Description -->
+              <p class="mt-3 text-sm text-ink-secondary leading-relaxed line-clamp-3">
+                {project.description}
+              </p>
+
+              <!-- Compact Tags -->
+              {project.tags.length > 0 && (
+                <ul class="mt-4 flex flex-wrap gap-1.5" role="list">
+                  {project.tags.slice(0, 3).map((tag) => (
+                    <li class="rounded-lg border border-border bg-surface/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <!-- Footer Meta & Actions -->
+            <div class="mt-5 pt-4 border-t border-border">
+              <div class="flex items-center justify-between text-xs font-mono text-ink-muted">
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex items-center gap-1" title="GitHub Stars">
+                    <Star class="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{project.stars}</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1" title="GitHub Forks">
+                    <GitFork class="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{project.forks}</span>
+                  </span>
+                </div>
+                <span class="inline-flex items-center gap-1">
+                  <Calendar class="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{project.updatedLabel}</span>
+                </span>
+              </div>
+
+              <div class="mt-4 flex items-center gap-2">
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-sapphire px-4 text-xs font-semibold text-on-sapphire hover:bg-sapphire-hover transition-colors"
+                  >
+                    <span>Live Demo</span>
+                    <ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+
+                <a
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class:list={[
+                    'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-border bg-surface/80 px-4 text-xs font-semibold text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors',
+                    project.liveUrl ? 'flex-1' : 'w-full',
+                  ]}
+                >
+                  <GitHubIcon class="h-3.5 w-3.5" />
+                  <span>Source Code</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <!-- Empty Filter State -->
+    <div
+      id="portfolio-empty-state"
+      hidden
+      class="mt-8 liquid-glass rounded-3xl p-10 text-center"
+    >
+      <p class="font-display text-lg font-bold text-ink">
+        Tidak ada repositori yang cocok dengan filter tersebut.
+      </p>
+      <p class="mt-2 text-sm text-ink-muted">
+        Coba ubah kata kunci pencarian atau tampilkan kembali seluruh repositori GitHub.
+      </p>
+      <button id="portfolio-reset-btn" type="button" class="mt-5 btn-sapphire text-sm">
+        Reset Filter
+      </button>
+    </div>
+
+    <!-- Load All Repositories Button -->
+    {
+      projects.length > INITIAL_VISIBLE && (
+        <div id="portfolio-expand-wrap" class="mt-8 flex justify-center">
+          <button
+            id="portfolio-expand-btn"
+            type="button"
+            class="btn-glass"
+            aria-expanded="false"
+          >
+            <span id="portfolio-expand-label">
+              Tampilkan Semua Repositori ({projects.length})
+            </span>
+            <ChevronDown id="portfolio-expand-icon" class="h-4 w-4 text-sapphire-ink transition-transform" aria-hidden="true" />
+          </button>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<script>
+  import {
+    buildProjectsFingerprint,
+    createProjectCardElement,
+    fetchHybridGitHubProjects,
+  } from '../lib/github-client-sync';
+
+  const section = document.getElementById('portfolio');
+  const grid = document.getElementById('portfolio-grid');
+  let cards = Array.from(document.querySelectorAll<HTMLElement>('[data-project-card]'));
+  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-btn]'));
+  const liveFilterBtn = filterBtns.find((btn) => btn.dataset.filterBtn === 'live');
+  const searchInput = document.getElementById('portfolio-search') as HTMLInputElement | null;
+  const searchClearBtn = document.getElementById('portfolio-search-clear');
+  const countStatus = document.getElementById('portfolio-count-status');
+  const emptyState = document.getElementById('portfolio-empty-state');
+  const resetBtn = document.getElementById('portfolio-reset-btn');
+  const expandWrap = document.getElementById('portfolio-expand-wrap');
+  const expandBtn = document.getElementById('portfolio-expand-btn');
+  const expandLabel = document.getElementById('portfolio-expand-label');
+  const expandIcon = document.getElementById('portfolio-expand-icon');
+
+  const syncBtn = document.getElementById('portfolio-sync-btn') as HTMLButtonElement | null;
+  const syncLabel = document.getElementById('portfolio-sync-label');
+  const syncIcon = document.getElementById('portfolio-sync-icon');
+  const totalReposEl = document.getElementById('portfolio-total-repos');
+  const originalCountEl = document.getElementById('portfolio-original-count');
+  const heroRepoCountEl = document.getElementById('hero-repo-count');
+  const heroLiveCountEl = document.getElementById('hero-live-count');
+
+  const initialVisible = Number(grid?.dataset.initialVisible || '9');
+  const githubUsername = grid?.dataset.githubUsername || 'tiyoy';
+  let activeFilter = 'all';
+  let searchQuery = '';
+  let isExpanded = false;
+  let hasSyncedOnce = false;
+
+  function getCurrentFingerprint(): string {
+    return buildProjectsFingerprint(
+      cards.map((card) => ({
+        slug: card.dataset.slug || '',
+        updatedAt: card.dataset.updated || '',
+        stars: Number(card.dataset.stars || '0'),
+        liveUrl: card.dataset.liveUrl || null,
+      }))
+    );
+  }
+
+  function applyFilter() {
+    const query = searchQuery.trim().toLowerCase();
+    const isFiltering = activeFilter !== 'all' || query.length > 0;
+
+    let matchingCount = 0;
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const lang = card.dataset.language || '';
+      const cat = card.dataset.category || '';
+      const hasLive = card.dataset.hasLive === 'true';
+      const searchText = card.dataset.search || '';
+
+      let matchesFilter = true;
+      if (activeFilter === 'live') {
+        matchesFilter = hasLive;
+      } else if (activeFilter !== 'all') {
+        matchesFilter = lang === activeFilter || cat === activeFilter;
+      }
+
+      const matchesSearch = query.length === 0 || searchText.includes(query);
+      const matches = matchesFilter && matchesSearch;
+
+      if (matches) {
+        matchingCount += 1;
+        const shouldShow = isFiltering || isExpanded || matchingCount <= initialVisible;
+        card.classList.toggle('hidden', !shouldShow);
+        if (shouldShow) visibleCount += 1;
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+
+    if (emptyState) {
+      emptyState.toggleAttribute('hidden', matchingCount > 0);
+    }
+
+    if (expandWrap) {
+      const showExpand = !isFiltering && matchingCount > initialVisible;
+      expandWrap.classList.toggle('hidden', !showExpand);
+    }
+
+    if (expandLabel && !isExpanded) {
+      expandLabel.textContent = `Tampilkan Semua Repositori (${cards.length})`;
+    }
+
+    if (countStatus) {
+      countStatus.textContent = isFiltering
+        ? `Ditemukan ${matchingCount} proyek yang sesuai`
+        : `Menampilkan ${visibleCount} dari ${cards.length} proyek original`;
+    }
+
+    if (searchClearBtn) {
+      searchClearBtn.toggleAttribute('hidden', query.length === 0);
+    }
+
+    window.dispatchEvent(new CustomEvent('cm:refresh-reveals'));
+  }
+
+  function updateFilterButtons() {
+    filterBtns.forEach((btn) => {
+      const active = btn.dataset.filterBtn === activeFilter;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('bg-sapphire', active);
+      btn.classList.toggle('text-on-sapphire', active);
+      btn.classList.toggle('border-sapphire', active);
+      btn.classList.toggle('bg-surface/75', !active);
+      btn.classList.toggle('text-ink-secondary', !active);
+      btn.classList.toggle('border-border', !active);
+    });
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filterBtn || 'all';
+      updateFilterButtons();
+      applyFilter();
+    });
+  });
+
+  searchInput?.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    applyFilter();
+  });
+
+  searchClearBtn?.addEventListener('click', () => {
+    searchQuery = '';
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    applyFilter();
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    activeFilter = 'all';
+    searchQuery = '';
+    if (searchInput) searchInput.value = '';
+    updateFilterButtons();
+    applyFilter();
+  });
+
+  expandBtn?.addEventListener('click', () => {
+    isExpanded = !isExpanded;
+    expandBtn.setAttribute('aria-expanded', String(isExpanded));
+    if (expandLabel) {
+      expandLabel.textContent = isExpanded
+        ? 'Ringkas Daftar Repositori'
+        : `Tampilkan Semua Repositori (${cards.length})`;
+    }
+    expandIcon?.classList.toggle('rotate-180', isExpanded);
+    applyFilter();
+  });
+
+  // ========================================================================
+  // Hybrid Background Auto-Sync (Lazy on Portfolio Viewport + 30-min Cache)
+  // ========================================================================
+  async function runHybridSync(forceRefresh = false) {
+    if (!grid) return;
+    if (syncBtn) syncBtn.disabled = true;
+    syncIcon?.classList.add('animate-spin');
+
+    const result = await fetchHybridGitHubProjects(githubUsername, forceRefresh);
+
+    syncIcon?.classList.remove('animate-spin');
+    if (syncBtn) syncBtn.disabled = false;
+
+    if (!result) return;
+
+    if (result.rateLimited) {
+      if (syncLabel) {
+        syncLabel.textContent = 'Rate limit GitHub (1 jam)';
+      }
+      return;
+    }
+
+    const currentFp = getCurrentFingerprint();
+    const nextFp = buildProjectsFingerprint(result.projects);
+
+    if (currentFp !== nextFp) {
+      const frag = document.createDocumentFragment();
+      const newCards: HTMLElement[] = [];
+
+      result.projects.forEach((project, idx) => {
+        const el = createProjectCardElement(project, idx, githubUsername);
+        newCards.push(el);
+        frag.appendChild(el);
+      });
+
+      grid.replaceChildren(frag);
+      cards = newCards;
+
+      // Update live counts across Portfolio & Hero
+      if (totalReposEl) totalReposEl.textContent = String(result.totalPublicRepos);
+      if (originalCountEl) originalCountEl.textContent = String(result.projects.length);
+      if (heroRepoCountEl) heroRepoCountEl.textContent = String(result.totalPublicRepos);
+      if (heroLiveCountEl) heroLiveCountEl.textContent = `${result.liveDemoCount}+`;
+      if (liveFilterBtn) liveFilterBtn.textContent = `Live Demo (${result.liveDemoCount})`;
+
+      applyFilter();
+    }
+
+    if (syncLabel) {
+      syncLabel.textContent = result.fromCache ? 'GitHub Tersinkron' : 'GitHub Live';
+    }
+  }
+
+  syncBtn?.addEventListener('click', () => {
+    void runHybridSync(true);
+  });
+
+  // Trigger background sync lazily only when user scrolls near #portfolio
+  if (section) {
+    const syncObserver = new IntersectionObserver(
+      (entries) => {
+        if (!hasSyncedOnce && entries[0]?.isIntersecting) {
+          hasSyncedOnce = true;
+          syncObserver.disconnect();
+          void runHybridSync(false);
+        }
+      },
+      { rootMargin: '260px 0px' }
+    );
+    syncObserver.observe(section);
+  }
+</script>

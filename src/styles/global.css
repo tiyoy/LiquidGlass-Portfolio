@@ -1,0 +1,428 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Design Tokens — Cecep Maulana Portfolio
+   Liquid Glass Modern (Strict Zero-Gradient) · Sapphire Blue (#0F52BA)
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Architectural Neutral Canvas & Surfaces (Light — Default, harmonizes with tiyoy.jpeg) */
+  --token-canvas: #f4f6fa;
+  --token-canvas-subtle: #eaf0f7;
+  --token-surface: #ffffff;
+  --token-glass: rgba(255, 255, 255, 0.90);
+  --token-glass-strong: rgba(255, 255, 255, 0.84);
+  --token-glass-subtle: rgba(255, 255, 255, 0.78);
+  --token-glass-border: rgba(255, 255, 255, 0.94);
+  --token-glass-ring: rgba(15, 82, 186, 0.09);
+  --token-glass-highlight: rgba(255, 255, 255, 0.96);
+  --token-glass-edge: rgba(255, 255, 255, 0.65);
+  --token-glass-underlight: rgba(11, 18, 32, 0.06);
+  --token-glass-shadow: rgba(11, 18, 32, 0.11);
+  --token-glass-shadow-sm: rgba(11, 18, 32, 0.05);
+
+  /* Structural Borders */
+  --token-border: #d7e0ec;
+  --token-border-strong: #b8c7dc;
+
+  /* Ink Hierarchy (WCAG 2.2 AA/AAA) */
+  --token-ink: #0b1220;
+  --token-ink-secondary: #334155;
+  --token-ink-muted: #475569;
+
+  /* Sapphire Blue Solid Accent (Zero Gradients) */
+  --token-sapphire: #0f52ba;
+  --token-sapphire-hover: #0b3d8c;
+  --token-sapphire-ink: #0f52ba;
+  --token-sapphire-tint: #e6effc;
+  --token-sapphire-border: #b8cef2;
+  --token-on-sapphire: #ffffff;
+
+  /* Semantic Status */
+  --token-danger: #dc2626;
+  --token-danger-tint: #fee2e2;
+  --token-success: #15803d;
+  --token-success-tint: #dcfce7;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --token-canvas: #080d17;
+  --token-canvas-subtle: #0d1525;
+  --token-surface: #101829;
+  --token-glass: rgba(16, 24, 41, 0.90);
+  --token-glass-strong: rgba(16, 24, 41, 0.84);
+  --token-glass-subtle: rgba(16, 24, 41, 0.78);
+  --token-glass-border: rgba(148, 163, 184, 0.24);
+  --token-glass-ring: rgba(96, 155, 242, 0.16);
+  --token-glass-highlight: rgba(255, 255, 255, 0.14);
+  --token-glass-edge: rgba(255, 255, 255, 0.08);
+  --token-glass-underlight: rgba(0, 0, 0, 0.42);
+  --token-glass-shadow: rgba(0, 0, 0, 0.48);
+  --token-glass-shadow-sm: rgba(0, 0, 0, 0.26);
+
+  --token-border: #1e293b;
+  --token-border-strong: #334155;
+
+  --token-ink: #f1f5f9;
+  --token-ink-secondary: #cbd5e1;
+  --token-ink-muted: #94a3b8;
+
+  /* Solid Sapphire Button Fill (#0F52BA) + Accessible Light Sapphire Text (#609BF2) */
+  --token-sapphire: #0f52ba;
+  --token-sapphire-hover: #1762d4;
+  --token-sapphire-ink: #609bf2;
+  --token-sapphire-tint: #122342;
+  --token-sapphire-border: #1f3c70;
+  --token-on-sapphire: #ffffff;
+
+  --token-danger: #f87171;
+  --token-danger-tint: #2d1419;
+  --token-success: #4ade80;
+  --token-success-tint: #0f291e;
+}
+
+@theme inline {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: var(--token-canvas);
+  --color-canvas-subtle: var(--token-canvas-subtle);
+  --color-surface: var(--token-surface);
+  --color-border: var(--token-border);
+  --color-border-strong: var(--token-border-strong);
+  --color-ink: var(--token-ink);
+  --color-ink-secondary: var(--token-ink-secondary);
+  --color-ink-muted: var(--token-ink-muted);
+
+  --color-sapphire: var(--token-sapphire);
+  --color-sapphire-hover: var(--token-sapphire-hover);
+  --color-sapphire-ink: var(--token-sapphire-ink);
+  --color-sapphire-tint: var(--token-sapphire-tint);
+  --color-sapphire-border: var(--token-sapphire-border);
+  --color-on-sapphire: var(--token-on-sapphire);
+
+  --color-danger: var(--token-danger);
+  --color-danger-tint: var(--token-danger-tint);
+  --color-success: var(--token-success);
+  --color-success-tint: var(--token-success-tint);
+}
+
+/* ==========================================================================
+   Base & Accessibility Foundations
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.25rem;
+  background-color: var(--token-canvas);
+  color: var(--token-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--token-canvas);
+  color: var(--token-ink);
+  overflow-x: clip;
+  line-height: 1.6;
+}
+
+/* Crisp Architectural Dot Matrix (Tiny GPU-Cached 28x28 PNG Tile — Zero SVG Re-raster & Zero Gradients) */
+.canvas-matrix {
+  background-color: var(--token-canvas);
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAJ0lEQVR4nGNgGAjAH7RLBoSHr4WjYBSMglEwCkbBKBgFo2AUjDQAALyeBN0NdFfLAAAAAElFTkSuQmCC");
+  background-size: 28px 28px;
+}
+
+.dark .canvas-matrix {
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAJ0lEQVR4nGNgGAiQMPuTGggPXwtHwSgYBaNgFIyCUTAKRsEoGGkAANkiCE3OYwQtAAAAAElFTkSuQmCC");
+}
+
+h1, h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background-color: var(--token-sapphire);
+  color: var(--token-on-sapphire);
+}
+
+/* WCAG 2.2 AA/AAA Visible Focus Ring */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--token-sapphire-ink);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Liquid Glass Optical Surfaces (Zero Gradient + Zero Scroll-Lag Architecture)
+   - Lightweight blur(8px) strictly on sticky navigation chrome (.liquid-glass-nav)
+     promoted to its own GPU compositor layer.
+   - Cards & pills (.liquid-glass, .liquid-glass-strong, .liquid-glass-subtle)
+     use crisp glazed specular surfaces with minimal shadow raster cost.
+   ========================================================================== */
+
+.liquid-glass {
+  background-color: var(--token-glass);
+  border: 1px solid var(--token-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-glass-highlight),
+    0 6px 18px -12px var(--token-glass-shadow);
+}
+
+.liquid-glass-nav {
+  background-color: var(--token-glass-strong);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--token-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-glass-highlight),
+    0 8px 20px -14px var(--token-glass-shadow);
+  transform: translateZ(0);
+  contain: layout style;
+}
+
+.liquid-glass-strong {
+  background-color: var(--token-glass-strong);
+  border: 1px solid var(--token-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-glass-highlight),
+    0 8px 20px -14px var(--token-glass-shadow);
+}
+
+.liquid-glass-subtle {
+  background-color: var(--token-glass-strong);
+  border: 1px solid var(--token-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-glass-highlight),
+    0 4px 12px -8px var(--token-glass-shadow);
+}
+
+.liquid-glass-interactive {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease;
+}
+
+.liquid-glass-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--token-sapphire-border);
+}
+
+/* Primary Solid Sapphire Button (No Gradients) */
+.btn-sapphire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6875rem 1.375rem;
+  border-radius: 9999px;
+  background-color: var(--token-sapphire);
+  color: var(--token-on-sapphire);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border: 1px solid var(--token-sapphire);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    0 10px 24px -10px rgba(15, 82, 186, 0.52);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.btn-sapphire:hover {
+  background-color: var(--token-sapphire-hover);
+  border-color: var(--token-sapphire-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    0 14px 28px -10px rgba(15, 82, 186, 0.62);
+}
+
+.btn-sapphire:active {
+  transform: translateY(0);
+}
+
+/* Secondary Liquid Glass Button */
+.btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6875rem 1.375rem;
+  border-radius: 9999px;
+  background-color: var(--token-glass);
+  color: var(--token-ink);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border: 1px solid var(--token-glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-glass-highlight),
+    0 0 0 1px var(--token-glass-ring),
+    0 6px 14px -8px var(--token-glass-shadow);
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease;
+}
+
+.btn-glass:hover {
+  border-color: var(--token-sapphire-border);
+  color: var(--token-sapphire-ink);
+  transform: translateY(-1px);
+}
+
+.btn-glass:active {
+  transform: translateY(0);
+}
+
+/* Typing Caret Blink */
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.typing-caret {
+  display: inline-block;
+  width: 2.5px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.14em;
+  background-color: var(--token-sapphire-ink);
+  animation: caret-blink 900ms steps(1, end) infinite;
+}
+
+/* Subtle Section Entrance & Scroll Choreography (GPU transform + opacity ONLY) */
+.is-loading body {
+  overflow: hidden;
+}
+
+.loader-exit {
+  opacity: 0;
+  transform: translateY(-16px) scale(0.985);
+  pointer-events: none;
+}
+
+/* Progressive enhancement: elements start hidden ONLY when JS motion is active */
+.js-motion [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+
+.js-motion [data-reveal="scale"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+.js-motion [data-reveal="left"] {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+}
+
+.js-motion [data-reveal="right"] {
+  opacity: 0;
+  transform: translate3d(14px, 0, 0);
+}
+
+.js-motion [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Top Sapphire Reading Progress Bar (100% Compositor-Thread CSS Scroll Timeline on Chromium) */
+@keyframes scroll-progress-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+#scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  height: 2.5px;
+  width: 100%;
+  background-color: var(--token-sapphire);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  #scroll-progress-bar {
+    animation: scroll-progress-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* Reduced Transparency Accessibility Fallback (UI/UX Pro Max Liquid Glass rule) */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass,
+  .liquid-glass-nav,
+  .liquid-glass-strong,
+  .liquid-glass-subtle,
+  .btn-glass {
+    background-color: var(--token-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--token-border);
+    box-shadow: 0 2px 6px var(--token-glass-shadow-sm);
+  }
+}
+
+/* Reduced Motion Accessibility Compliance */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .typing-caret {
+    animation: none;
+    opacity: 1;
+  }
+
+  .js-motion [data-reveal],
+  .js-motion [data-reveal="scale"],
+  .js-motion [data-reveal="left"],
+  .js-motion [data-reveal="right"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .liquid-glass-interactive,
+  .btn-sapphire,
+  .btn-glass {
+    transition: none;
+  }
+
+  .liquid-glass-interactive:hover,
+  .btn-sapphire:hover,
+  .btn-glass:hover {
+    transform: none;
+  }
+}

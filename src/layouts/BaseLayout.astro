@@ -1,0 +1,66 @@
+---
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/dm-sans/400.css';
+import '@fontsource/dm-sans/500.css';
+import '@fontsource/dm-sans/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '../styles/global.css';
+import Head from '../components/Head.astro';
+import LoadingScreen from '../components/LoadingScreen.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <Head title={title} description={description} />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        try {
+          const saved = localStorage.getItem('cm-theme');
+          if (saved === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+        } catch {
+          // Default Light Mode
+        }
+        const reduced =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) {
+          root.classList.add('is-loading', 'js-motion');
+        }
+      })();
+    </script>
+  </head>
+  <body class="canvas-matrix text-ink antialiased selection:bg-sapphire selection:text-on-sapphire">
+    <LoadingScreen />
+
+    <!-- Top Solid Sapphire Scroll Progress Indicator -->
+    <div id="scroll-progress-bar" aria-hidden="true"></div>
+
+    <a
+      href="#konten-utama"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[110] focus:rounded-full focus:bg-sapphire focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-on-sapphire"
+    >
+      Lewati ke konten utama
+    </a>
+
+    <slot />
+
+    <script>
+      import { initScrollMotion } from '../lib/scroll-motion';
+      initScrollMotion();
+    </script>
+  </body>
+</html>

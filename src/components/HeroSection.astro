@@ -1,0 +1,300 @@
+---
+import { ArrowDownRight, Mail, ArrowUpRight, FolderGit2, Globe, Cpu } from '@lucide/astro';
+import GitHubIcon from './icons/GitHubIcon.astro';
+import LanyardCanvas from './LanyardCanvas.astro';
+import { PROFILE } from '../data/profile';
+
+interface Props {
+  totalPublicRepos: number;
+  liveDemoCount: number;
+}
+
+const { totalPublicRepos, liveDemoCount } = Astro.props;
+const rolesJson = JSON.stringify(PROFILE.typingRoles);
+---
+
+<section
+  id="beranda"
+  class="relative pt-6 pb-14 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24 px-4 sm:px-6"
+  aria-labelledby="hero-heading"
+>
+  <div class="mx-auto max-w-6xl">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+      <!-- Left Editorial Narrative Column -->
+      <div class="lg:col-span-7 flex flex-col items-start">
+        <!-- Status Availability Pill (Liquid Glass, Solid Sapphire Dot) -->
+        <div
+          data-reveal="up"
+          data-reveal-scope="hero"
+          data-reveal-delay="0"
+          class="liquid-glass-subtle inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs sm:text-sm font-medium text-ink-secondary"
+        >
+          <span class="h-2 w-2 rounded-full bg-sapphire" aria-hidden="true"></span>
+          <span>{PROFILE.availability}</span>
+          <span class="hidden sm:inline text-border-strong" aria-hidden="true">|</span>
+          <span class="hidden sm:inline font-mono text-xs text-ink-muted">WIB · ID</span>
+        </div>
+
+        <!-- Editorial Headline -->
+        <p
+          data-reveal="up"
+          data-reveal-scope="hero"
+          data-reveal-delay="60"
+          class="mt-7 font-mono text-xs sm:text-sm uppercase tracking-[0.16em] text-ink-muted"
+        >
+          01 / Beranda
+        </p>
+
+        <h1
+          id="hero-heading"
+          data-reveal="up"
+          data-reveal-scope="hero"
+          data-reveal-delay="90"
+          class="mt-2 font-display text-4xl sm:text-5xl lg:text-[4rem] font-bold tracking-tight text-ink leading-[1.04]"
+        >
+          {PROFILE.heroHeadline}
+        </h1>
+
+        <!-- Alternating Typing Role (Solid Sapphire Blue — Zero Gradients, Zero CLS) -->
+        <div
+          data-reveal="up"
+          data-reveal-scope="hero"
+          data-reveal-delay="130"
+          class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 min-h-[2.75rem] sm:min-h-[3.25rem]"
+        >
+          <span
+            class="inline-flex items-center rounded-lg bg-sapphire-tint border border-sapphire-border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-sapphire-ink"
+          >
+            Role
+          </span>
+
+          <!-- Accessible static list for Screen Readers -->
+          <span class="sr-only">
+            {PROFILE.typingRoles.join(', ')}
+          </span>
+
+          <!-- Visual Animated Typing Display -->
+          <div
+            class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-sapphire-ink"
+            aria-hidden="true"
+          >
+            <span id="typing-role-output" data-roles={rolesJson}>
+              {PROFILE.typingRoles[0]}
+            </span><span id="typing-role-caret" class="typing-caret"></span>
+          </div>
+        </div>
+
+        <!-- Grounded Description -->
+        <p
+          data-reveal="up"
+          data-reveal-scope="hero"
+          data-reveal-delay="170"
+          class="mt-5 max-w-xl text-base sm:text-lg text-ink-secondary leading-relaxed"
+        >
+          {PROFILE.heroDescription}
+        </p>
+
+        <!-- Primary & Secondary Action Bar -->
+        <div
+          data-reveal="up"
+          data-reveal-scope="hero"
+          data-reveal-delay="210"
+          class="mt-8 flex flex-wrap items-center gap-3"
+        >
+          <a href="#portfolio" class="btn-sapphire">
+            <span>Lihat Portfolio</span>
+            <ArrowDownRight class="h-4 w-4" aria-hidden="true" />
+          </a>
+
+          <a href="#kontak" class="btn-glass">
+            <Mail class="h-4 w-4 text-sapphire-ink" aria-hidden="true" />
+            <span>Kontak Saya</span>
+          </a>
+
+          <a
+            href={PROFILE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-ink-secondary hover:text-sapphire-ink transition-colors"
+          >
+            <GitHubIcon class="h-4 w-4" />
+            <span>@{PROFILE.githubUsername}</span>
+            <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+
+        <!-- Factual Proof Strip (Real GitHub Metrics inside Liquid Glass) -->
+        <div
+          data-reveal="scale"
+          data-reveal-scope="hero"
+          data-reveal-delay="260"
+          class="mt-10 w-full max-w-xl grid grid-cols-3 gap-3"
+        >
+          <div class="liquid-glass rounded-2xl p-4">
+            <div class="flex items-center gap-2 text-ink-muted">
+              <FolderGit2 class="h-4 w-4 text-sapphire-ink" aria-hidden="true" />
+              <span class="font-mono text-[11px] uppercase tracking-wider">GitHub</span>
+            </div>
+            <p id="hero-repo-count" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-ink">
+              {totalPublicRepos}
+            </p>
+            <p class="text-xs text-ink-muted">Repo Publik</p>
+          </div>
+
+          <div class="liquid-glass rounded-2xl p-4">
+            <div class="flex items-center gap-2 text-ink-muted">
+              <Globe class="h-4 w-4 text-sapphire-ink" aria-hidden="true" />
+              <span class="font-mono text-[11px] uppercase tracking-wider">Deploy</span>
+            </div>
+            <p id="hero-live-count" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-ink">
+              {liveDemoCount}+
+            </p>
+            <p class="text-xs text-ink-muted">Web Live</p>
+          </div>
+
+          <div class="liquid-glass rounded-2xl p-4">
+            <div class="flex items-center gap-2 text-ink-muted">
+              <Cpu class="h-4 w-4 text-sapphire-ink" aria-hidden="true" />
+              <span class="font-mono text-[11px] uppercase tracking-wider">Fokus</span>
+            </div>
+            <p class="mt-2 font-display text-xl sm:text-2xl font-bold text-ink leading-tight">
+              Web &amp; AI
+            </p>
+            <p class="text-xs text-ink-muted">Fullstack Stack</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Interactive Three.js 3D Lanyard Column -->
+      <div class="lg:col-span-5">
+        <LanyardCanvas />
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const outputEl = document.getElementById('typing-role-output');
+  const caretEl = document.getElementById('typing-role-caret');
+
+  if (outputEl) {
+    let roles: string[] = [
+      'Independent Web Developer',
+      'Fullstack Developer',
+      'Tech & AI Enthusiast',
+    ];
+    try {
+      const parsed = JSON.parse(outputEl.dataset.roles || '[]');
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        roles = parsed;
+      }
+    } catch {
+      // Keep defaults
+    }
+
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const heroSection = document.getElementById('beranda');
+    let timerId: number | null = null;
+    let roleIdx = 0;
+    let charIdx = roles[0].length;
+    let isDeleting = false;
+    let isHeroVisible = true;
+
+    function stopTyping() {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    }
+
+    function applyReducedMotionState() {
+      stopTyping();
+      if (outputEl) {
+        outputEl.textContent = roles.join(' · ');
+      }
+      if (caretEl) {
+        caretEl.style.display = 'none';
+      }
+    }
+
+    function tick() {
+      if (!outputEl || mq.matches || !isHeroVisible || document.hidden) return;
+      const current = roles[roleIdx];
+
+      if (!isDeleting) {
+        charIdx = Math.min(charIdx + 1, current.length);
+        outputEl.textContent = current.slice(0, charIdx);
+
+        if (charIdx === current.length) {
+          isDeleting = true;
+          timerId = window.setTimeout(tick, 1850);
+          return;
+        }
+        timerId = window.setTimeout(tick, 72);
+      } else {
+        charIdx = Math.max(charIdx - 1, 0);
+        outputEl.textContent = current.slice(0, charIdx);
+
+        if (charIdx === 0) {
+          isDeleting = false;
+          roleIdx = (roleIdx + 1) % roles.length;
+          timerId = window.setTimeout(tick, 320);
+          return;
+        }
+        timerId = window.setTimeout(tick, 38);
+      }
+    }
+
+    function startTyping() {
+      stopTyping();
+      if (!outputEl) return;
+      if (mq.matches) {
+        applyReducedMotionState();
+        return;
+      }
+      if (caretEl) {
+        caretEl.style.display = 'inline-block';
+      }
+      roleIdx = 0;
+      charIdx = roles[0].length;
+      isDeleting = true;
+      outputEl.textContent = roles[0];
+      if (isHeroVisible && !document.hidden) {
+        timerId = window.setTimeout(tick, 1800);
+      }
+    }
+
+    if (heroSection) {
+      const heroObserver = new IntersectionObserver(
+        ([entry]) => {
+          isHeroVisible = entry?.isIntersecting ?? true;
+          if (!isHeroVisible) {
+            stopTyping();
+          } else if (!mq.matches && !document.hidden && timerId === null) {
+            timerId = window.setTimeout(tick, 600);
+          }
+        },
+        { threshold: 0.05 }
+      );
+      heroObserver.observe(heroSection);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopTyping();
+      } else if (isHeroVisible && !mq.matches && timerId === null) {
+        timerId = window.setTimeout(tick, 600);
+      }
+    });
+
+    mq.addEventListener('change', () => {
+      if (mq.matches) {
+        applyReducedMotionState();
+      } else {
+        startTyping();
+      }
+    });
+
+    startTyping();
+  }
+</script>
