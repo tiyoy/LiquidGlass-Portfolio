@@ -1,5 +1,4 @@
 import {
-  EXTRA_PINNED_REPOS,
   LANGUAGE_COLORS,
   PROJECT_OVERRIDES,
   type ProjectCategory,
@@ -63,7 +62,7 @@ const MONTH_ID = [
   'Des',
 ];
 
-const MAX_PINNED_PROJECTS = 9;
+const MAX_PINNED_PROJECTS = 6;
 
 export function formatRepoTitle(slug: string): string {
   return slug
@@ -135,7 +134,7 @@ export function mergePinnedSlugs(githubPinnedSlugs: string[] = []): string[] {
   const seen = new Set<string>();
   const merged: string[] = [];
 
-  for (const slug of [...githubPinnedSlugs, ...EXTRA_PINNED_REPOS]) {
+  for (const slug of githubPinnedSlugs) {
     const clean = slug.trim();
     const key = clean.toLowerCase();
     if (!clean || seen.has(key)) continue;
@@ -214,7 +213,7 @@ export function normalizeRepos(
     };
   });
 
-  // Urutan: proyek Pinned (sesuai urutan pin GitHub di posisi teratas 9 awal), lalu skor prioritas
+  // Urutan: proyek Pinned dari GitHub (maks. 6 sesuai aturan GitHub) di posisi teratas, lalu skor prioritas
   normalized.sort((a, b) => {
     if (a.project.pinned !== b.project.pinned) {
       return a.project.pinned ? -1 : 1;

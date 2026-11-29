@@ -15,13 +15,14 @@ export interface SyncedGitHubPayload {
   rateLimited?: boolean;
 }
 
-const CACHE_KEY = 'cm-github-hybrid-v6';
+const CACHE_KEY = 'cm-github-hybrid-v7';
 const LEGACY_CACHE_KEYS = [
   'cm-github-hybrid-v1',
   'cm-github-hybrid-v2',
   'cm-github-hybrid-v3',
   'cm-github-hybrid-v4',
   'cm-github-hybrid-v5',
+  'cm-github-hybrid-v6',
 ];
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit agar perubahan repo & pinned cepat terlihat namun tetap hemat rate limit
 
@@ -76,13 +77,16 @@ async function fetchLivePinnedSlugs(forceRefresh: boolean): Promise<string[] | n
 
     if (!res.ok) return null;
 
-    const data = (await res.json()) as { pinnedSlugs?: unknown };
+    const data = (await res.json()) as { pinnedSlugs?: unknown; source?: string };
     if (!Array.isArray(data?.pinnedSlugs)) return null;
 
-    const clean = data.pinnedSlugs.filter(
-      (slug): slug is string => typeof slug === 'string' && slug.trim().length > 0
-    );
-    return clean.length > 0 ? clean : null;
+    const clean = data.pinnedSlugs
+      .filter((slug): slug is string => typeof slug === 'string' && slug.trim().length > 0)
+      .slice(0, 6);
+    if (clean.length > 0 || data.source === 'live-github') {
+      return clean;
+    }
+    return null;
   } catch {
     return null;
   }

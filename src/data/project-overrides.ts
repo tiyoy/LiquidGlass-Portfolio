@@ -10,8 +10,8 @@ export interface ProjectOverride {
 }
 
 /**
- * Fallback urutan 6 repo yang di-pin di profil https://github.com/tiyoy.
- * Hanya dipakai apabila pembacaan pin live dari GitHub sedang offline/timeout saat build.
+ * Fallback urutan maksimal 6 repo yang di-pin di profil https://github.com/tiyoy.
+ * Hanya dipakai apabila pembacaan pin live dari GitHub sedang offline/timeout.
  */
 export const FALLBACK_GITHUB_PINNED_REPOS: string[] = [
   'teras-quran',
@@ -20,21 +20,6 @@ export const FALLBACK_GITHUB_PINNED_REPOS: string[] = [
   'LiquidGlass-Portfolio',
   'sikoreksi',
   'paylater',
-];
-
-/**
- * Pin pelengkap (maksimal total 9 proyek ter-pin bersama pin otomatis dari GitHub).
- * 6 pin pertama diambil otomatis sesuai urutan pin di profil https://github.com/tiyoy,
- * lalu slug di bawah dipakai berurutan (dengan deduplikasi otomatis) hingga tepat 9 proyek awal.
- * Cadangan tambahan memastikan jumlah tetap 9 meski salah satu slug di atas kelak ikut di-pin di GitHub.
- */
-export const EXTRA_PINNED_REPOS: string[] = [
-  'arisanku',
-  'kasbon',
-  'kalkulator-skor-spmb',
-  'yt-agent-studio',
-  'Alquran-Digital',
-  'ambay-garage',
 ];
 
 /**
@@ -103,7 +88,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
       'Alat bantu menghitung estimasi skor SPMB SMA/SMK di Jawa Barat secara cepat dan transparan.',
     category: 'EdTech',
     featured: true,
-    priority: 82,
+    priority: 85,
     tags: ['JavaScript', 'EdTech', 'Vercel'],
   },
   'yt-agent-studio': {
@@ -148,7 +133,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
       'Aplikasi PWA pencatat kasbon dan hutang harian serta rekap mingguan siap tagih via WhatsApp dengan pendekatan Offline-First, Mobile-First, dan Smart Expression Parser.',
     category: 'Utility',
     featured: true,
-    priority: 75,
+    priority: 86,
     tags: ['JavaScript', 'PWA Offline', 'Utility'],
   },
   'ambay-garage': {

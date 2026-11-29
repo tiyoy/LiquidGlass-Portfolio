@@ -530,7 +530,7 @@ const filterOptions = [
       return;
     }
 
-    if (result.pinnedSlugs.length > 0) {
+    if (result.pinsSource === 'live-api' || result.pinnedSlugs.length > 0) {
       pinnedSlugs = result.pinnedSlugs;
       grid.dataset.pinnedSlugs = JSON.stringify(result.pinnedSlugs);
     }
@@ -557,7 +557,14 @@ const filterOptions = [
       if (originalCountEl) originalCountEl.textContent = String(result.projects.length);
       if (heroRepoCountEl) heroRepoCountEl.textContent = String(result.totalPublicRepos);
       if (heroLiveCountEl) heroLiveCountEl.textContent = `${result.liveDemoCount}+`;
-      if (pinnedFilterBtn) pinnedFilterBtn.textContent = `Pinned (${nextPinnedCount})`;
+      if (pinnedFilterBtn) {
+        pinnedFilterBtn.textContent = `Pinned (${nextPinnedCount})`;
+        pinnedFilterBtn.classList.toggle('hidden', nextPinnedCount === 0);
+        if (nextPinnedCount === 0 && activeFilter === 'pinned') {
+          activeFilter = 'all';
+          updateFilterButtons();
+        }
+      }
       if (liveFilterBtn) liveFilterBtn.textContent = `Live Demo (${result.liveDemoCount})`;
 
       applyFilter();
