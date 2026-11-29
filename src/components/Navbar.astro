@@ -26,7 +26,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
         </span>
       </a>
 
-      <!-- Desktop 6 Menu Links -->
+      <!-- Desktop 5 Menu Links -->
       <ul class="hidden lg:flex items-center gap-1" role="list">
         {
           NAV_ITEMS.map((item, idx) => (
@@ -87,7 +87,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       </div>
     </nav>
 
-    <!-- Mobile Liquid Glass Slide Drawer (all 6 menus comfortably spaced, respects bottom-nav <= 5 UX rule) -->
+    <!-- Mobile Liquid Glass Slide Drawer -->
     <div
       id="mobile-nav-drawer"
       hidden
@@ -102,6 +102,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
               <a
                 href={item.href}
                 data-mobile-nav-link={item.id}
+                aria-current={idx === 0 ? 'location' : undefined}
                 class:list={[
                   'mobile-nav-link flex min-h-[48px] items-center rounded-2xl px-4 py-3 text-base font-medium transition-colors',
                   idx === 0
@@ -192,17 +193,29 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
     }
   });
 
-  // Active Section Scroll-Spy (only tracks sections represented in the 5-item navbar)
+  // Active Section Scroll-Spy (akurat untuk segala tinggi section, termasuk Portfolio tinggi & klik navigasi)
+  const headerEl = document.querySelector<HTMLElement>('header');
   const desktopLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
   const mobileLinks = Array.from(
     document.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-link]')
+  );
+  const allHashNavLinks = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>('header a[href^="#"]')
   );
   const navIds = new Set(desktopLinks.map((link) => link.dataset.navLink).filter(Boolean));
   const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]')).filter(
     (sec) => navIds.has(sec.id)
   );
 
+  let currentActiveId = sections[0]?.id ?? 'beranda';
+  let lockedNavId: string | null = null;
+  let lockTimer: number | null = null;
+  let rafId = 0;
+
   function setActiveNav(activeId: string) {
+    if (!activeId || activeId === currentActiveId) return;
+    currentActiveId = activeId;
+
     desktopLinks.forEach((link) => {
       const isActive = link.dataset.navLink === activeId;
       link.classList.toggle('bg-sapphire-tint', isActive);
@@ -210,6 +223,8 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       link.classList.toggle('border-sapphire-border', isActive);
       link.classList.toggle('text-ink-secondary', !isActive);
       link.classList.toggle('border-transparent', !isActive);
+      link.classList.toggle('hover:text-ink', !isActive);
+      link.classList.toggle('hover:bg-canvas-subtle', !isActive);
       if (isActive) {
         link.setAttribute('aria-current', 'location');
       } else {
@@ -224,22 +239,114 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       link.classList.toggle('border-sapphire-border', isActive);
       link.classList.toggle('text-ink', !isActive);
       link.classList.toggle('border-transparent', !isActive);
+      link.classList.toggle('hover:bg-canvas-subtle', !isActive);
+      if (isActive) {
+        link.setAttribute('aria-current', 'location');
+      } else {
+        link.removeAttribute('aria-current');
+      }
     });
   }
 
-  if (sections.length > 0) {
-    const spy = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveNav(visible[0].target.id);
-        }
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
-    );
+  function clearClickLock() {
+    lockedNavId = null;
+    if (lockTimer !== null) {
+      window.clearTimeout(lockTimer);
+      lockTimer = null;
+    }
+  }
 
-    sections.forEach((sec) => spy.observe(sec));
+  function computeActiveSectionId(): string {
+    if (sections.length === 0) return currentActiveId;
+
+    if (window.scrollY <= 16) {
+      return sections[0].id;
+    }
+
+    const maxScrollBottom = document.documentElement.scrollHeight - window.innerHeight;
+    if (maxScrollBottom > 0 && window.scrollY >= maxScrollBottom - 24) {
+      return sections[sections.length - 1].id;
+    }
+
+    const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 84;
+    const activationLine = Math.max(headerBottom + 48, Math.min(window.innerHeight * 0.28, 220));
+
+    let matchedId = sections[0].id;
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= activationLine) {
+        matchedId = sec.id;
+      } else {
+        break;
+      }
+    }
+    return matchedId;
+  }
+
+  function syncActiveNavFromScroll() {
+    rafId = 0;
+    if (lockedNavId) {
+      if (computeActiveSectionId() === lockedNavId) {
+        clearClickLock();
+      } else {
+        return;
+      }
+    }
+    setActiveNav(computeActiveSectionId());
+  }
+
+  function scheduleNavSync() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(syncActiveNavFromScroll);
+  }
+
+  if (sections.length > 0) {
+    allHashNavLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        const href = link.getAttribute('href') ?? '';
+        const targetId = href.startsWith('#') ? href.slice(1) : '';
+        if (!targetId || !navIds.has(targetId)) return;
+
+        clearClickLock();
+        lockedNavId = targetId;
+        setActiveNav(targetId);
+        lockTimer = window.setTimeout(() => {
+          clearClickLock();
+          scheduleNavSync();
+        }, 1400);
+      });
+    });
+
+    const releaseLockOnManualInput = () => {
+      if (!lockedNavId) return;
+      clearClickLock();
+      scheduleNavSync();
+    };
+
+    window.addEventListener('wheel', releaseLockOnManualInput, { passive: true });
+    window.addEventListener('touchstart', releaseLockOnManualInput, { passive: true });
+    window.addEventListener('scrollend', () => {
+      if (lockedNavId) {
+        clearClickLock();
+      }
+      scheduleNavSync();
+    });
+    window.addEventListener('scroll', scheduleNavSync, { passive: true });
+    window.addEventListener('resize', scheduleNavSync, { passive: true });
+    window.addEventListener('hashchange', () => {
+      const hashId = window.location.hash.slice(1);
+      if (hashId && navIds.has(hashId)) {
+        setActiveNav(hashId);
+      } else {
+        scheduleNavSync();
+      }
+    });
+    window.addEventListener('load', scheduleNavSync, { once: true });
+
+    const initialHash = window.location.hash.slice(1);
+    if (initialHash && navIds.has(initialHash)) {
+      setActiveNav(initialHash);
+    } else {
+      syncActiveNavFromScroll();
+    }
   }
 </script>

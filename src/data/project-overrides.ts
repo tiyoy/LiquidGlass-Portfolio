@@ -23,14 +23,18 @@ export const FALLBACK_GITHUB_PINNED_REPOS: string[] = [
 ];
 
 /**
- * Pin tambahan (maksimal total 9 proyek ter-pin bersama 6 pin otomatis dari GitHub).
+ * Pin pelengkap (maksimal total 9 proyek ter-pin bersama pin otomatis dari GitHub).
  * 6 pin pertama diambil otomatis sesuai urutan pin di profil https://github.com/tiyoy,
- * lalu 3 slug di bawah melengkapi hingga tepat 9 proyek awal berstatus Pinned.
+ * lalu slug di bawah dipakai berurutan (dengan deduplikasi otomatis) hingga tepat 9 proyek awal.
+ * Cadangan tambahan memastikan jumlah tetap 9 meski salah satu slug di atas kelak ikut di-pin di GitHub.
  */
 export const EXTRA_PINNED_REPOS: string[] = [
   'arisanku',
   'yt-agent-studio',
   'kalkulator-skor-spmb',
+  'Alquran-Digital',
+  'ambay-garage',
+  'buku-utang',
 ];
 
 /**
