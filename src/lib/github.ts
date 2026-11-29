@@ -1,5 +1,6 @@
 import fallbackData from '../data/github-fallback.json';
 import { PROFILE } from '../data/profile';
+import { FALLBACK_GITHUB_PINNED_REPOS } from '../data/project-overrides';
 import {
   mergePinnedSlugs,
   normalizeRepos,
@@ -170,7 +171,9 @@ export async function getGitHubPortfolio(): Promise<GitHubPortfolioSummary> {
   }
 
   const githubPinnedSlugs = await pinnedPromise;
-  const mergedPinnedSlugs = mergePinnedSlugs(githubPinnedSlugs);
+  const effectiveGithubPins =
+    githubPinnedSlugs.length > 0 ? githubPinnedSlugs : FALLBACK_GITHUB_PINNED_REPOS;
+  const mergedPinnedSlugs = mergePinnedSlugs(effectiveGithubPins);
   const projects = normalizeRepos(rawRepos, mergedPinnedSlugs);
   const liveDemoCount = projects.filter((p) => Boolean(p.liveUrl)).length;
   const totalStars = rawRepos.reduce((sum, repo) => sum + (repo.stargazers_count ?? 0), 0);

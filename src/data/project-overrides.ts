@@ -10,6 +10,19 @@ export interface ProjectOverride {
 }
 
 /**
+ * Fallback urutan 6 repo yang di-pin di profil https://github.com/tiyoy.
+ * Hanya dipakai apabila pembacaan pin live dari GitHub sedang offline/timeout saat build.
+ */
+export const FALLBACK_GITHUB_PINNED_REPOS: string[] = [
+  'teras-quran',
+  'RekeningKu',
+  'TiyoyPDF',
+  'LiquidGlass-Portfolio',
+  'sikoreksi',
+  'paylater',
+];
+
+/**
  * Pin tambahan (maksimal total 9 proyek ter-pin bersama 6 pin otomatis dari GitHub).
  * 6 pin pertama diambil otomatis sesuai urutan pin di profil https://github.com/tiyoy,
  * lalu 3 slug di bawah melengkapi hingga tepat 9 proyek awal berstatus Pinned.
@@ -124,6 +137,15 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     featured: true,
     priority: 76,
     tags: ['JavaScript', 'Utility', 'Vercel'],
+  },
+  kasbon: {
+    title: 'KasbonTracker PWA',
+    description:
+      'Aplikasi PWA pencatat kasbon dan hutang harian serta rekap mingguan siap tagih via WhatsApp dengan pendekatan Offline-First, Mobile-First, dan Smart Expression Parser.',
+    category: 'Utility',
+    featured: false,
+    priority: 75,
+    tags: ['JavaScript', 'PWA Offline', 'Utility'],
   },
   'ambay-garage': {
     title: 'Ambay Garage',

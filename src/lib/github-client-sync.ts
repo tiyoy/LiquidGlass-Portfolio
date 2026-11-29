@@ -13,8 +13,8 @@ export interface SyncedGitHubPayload {
   rateLimited?: boolean;
 }
 
-const CACHE_KEY = 'cm-github-hybrid-v3';
-const LEGACY_CACHE_KEYS = ['cm-github-hybrid-v1', 'cm-github-hybrid-v2'];
+const CACHE_KEY = 'cm-github-hybrid-v4';
+const LEGACY_CACHE_KEYS = ['cm-github-hybrid-v1', 'cm-github-hybrid-v2', 'cm-github-hybrid-v3'];
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit agar perubahan/penghapusan repo cepat terlihat namun tetap hemat rate limit
 
 interface StoredCache {
