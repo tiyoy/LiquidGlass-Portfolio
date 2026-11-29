@@ -10,51 +10,71 @@ export interface ProjectOverride {
 }
 
 /**
- * Enrichment non-destruktif untuk repositori GitHub `https://github.com/tiyoy`.
- * Deskripsi bawaan GitHub selalu diprioritaskan jika sudah terisi;
- * file ini melengkapi deskripsi ringkas & kategori untuk repo yang deskripsinya masih kosong di GitHub.
+ * Pin tambahan (maksimal total 9 proyek ter-pin bersama 6 pin otomatis dari GitHub).
+ * 6 pin pertama diambil otomatis sesuai urutan pin di profil https://github.com/tiyoy,
+ * lalu 3 slug di bawah melengkapi hingga tepat 9 proyek awal berstatus Pinned.
+ */
+export const EXTRA_PINNED_REPOS: string[] = [
+  'arisanku',
+  'yt-agent-studio',
+  'kalkulator-skor-spmb',
+];
+
+/**
+ * Enrichment non-destruktif untuk seluruh repositori original `https://github.com/tiyoy`.
+ * Deskripsi asli dari GitHub selalu diprioritaskan jika sudah terisi;
+ * file ini mengisi deskripsi akurat sesuai isi kode/README untuk repo yang deskripsinya masih kosong di GitHub.
  */
 export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
+  'LiquidGlass-Portfolio': {
+    title: 'LiquidGlass Portfolio',
+    description:
+      'Personal portfolio modern bergaya Liquid Glass tanpa gradasi warna dengan aksen Biru Safir, Lanyard 3D Three.js, dan Hybrid Auto-Sync GitHub.',
+    category: 'UI & Web',
+    featured: true,
+    priority: 102,
+    tags: ['Astro', 'Tailwind CSS', 'Three.js'],
+  },
   'teras-quran': {
     title: 'Teras Quran',
     description:
-      'Aplikasi web baca Al-Quran modern dengan navigasi surah cepat, tipografi ayat yang nyaman, dan tata letak responsif.',
+      'Aplikasi web Al-Quran digital 30 juz offline-first yang ringan dan cepat, dibangun dengan Astro.js, Preact, Tailwind CSS v4, dan Firebase.',
     category: 'Web App',
     featured: true,
     priority: 100,
-    tags: ['TypeScript', 'Web App', 'Vercel'],
+    tags: ['Astro', 'TypeScript', 'Offline-First'],
   },
   TiyoyPDF: {
     title: 'TiyoyPDF',
     description:
-      'Utilitas pengolahan dokumen PDF langsung di sisi browser secara privat tanpa mengunggah file ke server eksternal.',
+      'Professional PDF Tools gratis dan privat berbasis Next.js & Tauri untuk mengolah dokumen PDF langsung di browser tanpa unggah ke server.',
     category: 'Utility',
     featured: true,
     priority: 96,
-    tags: ['TypeScript', 'Privacy-First', 'PDF Toolkit'],
+    tags: ['TypeScript', 'Next.js', 'Privacy-First'],
   },
   arisanku: {
-    title: 'Arisanku',
+    title: 'ArisanKu',
     description:
-      'Aplikasi pengelolaan arisan digital untuk pencatatan peserta, jadwal giliran, dan transparansi iuran kelompok.',
+      'Aplikasi pengelolaan arisan digital berbasis Vite, React, dan TypeScript untuk pencatatan peserta, jadwal undian, serta transparansi iuran.',
     category: 'Web App',
     featured: true,
     priority: 92,
-    tags: ['TypeScript', 'Finance', 'Vercel'],
+    tags: ['TypeScript', 'React', 'Vite'],
   },
   RekeningKu: {
     title: 'RekeningKu',
     description:
-      'Manajemen daftar rekening pribadi dengan tampilan ringkas, pengelompokan rapi, dan fitur salin cepat satu klik.',
+      'Direktori pembayaran digital fullstack (Next.js, Firebase, Cloudinary) untuk menampilkan serta membagikan nomor rekening bank, e-wallet, dan QRIS.',
     category: 'Utility',
     featured: true,
     priority: 88,
-    tags: ['TypeScript', 'Productivity', 'Vercel'],
+    tags: ['Next.js', 'Firebase', 'TypeScript'],
   },
   'Alquran-Digital': {
     title: 'Al-Quran Digital',
     description:
-      'Platform Al-Quran digital berbasis web dengan pencarian surah praktis dan pengalaman baca ringan di perangkat mobile.',
+      'Platform Al-Quran digital berbasis web dengan pencarian surah praktis dan pengalaman baca ringan di perangkat mobile maupun desktop.',
     category: 'Web App',
     featured: true,
     priority: 84,
@@ -70,18 +90,36 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     tags: ['JavaScript', 'EdTech', 'Vercel'],
   },
   'yt-agent-studio': {
-    title: 'YT Agent Studio',
+    title: 'YouTube Agent Studio',
     description:
-      'Eksperimen studio alur kerja berbasis agen AI untuk riset topik, penyusunan naskah, dan otomasi produksi konten.',
+      'AI command center lokal untuk kreator YouTube (single-file HTML) guna menyusun prompt riset, naskah, dan alur produksi konten siap kirim ke ChatGPT/Claude.',
     category: 'AI & Logic',
     featured: true,
     priority: 80,
-    tags: ['AI Agent', 'Automation', 'Workflow'],
+    tags: ['AI Workflow', 'Prompting', 'Creator Tool'],
+  },
+  sikoreksi: {
+    title: 'SiKoreksi',
+    description:
+      'Aplikasi web mobile-first offline untuk merancang Lembar Jawaban Komputer (LJK), memindai, dan mengoreksi hasil ulangan siswa secara otomatis.',
+    category: 'EdTech',
+    featured: true,
+    priority: 78,
+    tags: ['JavaScript', 'EdTech', 'Offline LJK'],
+  },
+  paylater: {
+    title: 'PayLater — Buku Kasbon PWA',
+    description:
+      'Aplikasi pencatatan kasbon dan piutang kantin/toko berbasis Next.js PWA (Offline-First) dengan sinkronisasi otomatis Google Firebase Firestore.',
+    category: 'Web App',
+    featured: true,
+    priority: 77,
+    tags: ['Next.js', 'PWA Offline', 'Firebase'],
   },
   'buku-utang': {
     title: 'Buku Utang',
     description:
-      'Aplikasi pencatatan utang-piutang harian berbasis web untuk memantau status pembayaran secara tertib.',
+      'Aplikasi pencatatan utang-piutang harian mobile-first berbasis web untuk memantau transaksi dan status pembayaran secara tertib.',
     category: 'Utility',
     featured: true,
     priority: 76,
@@ -90,25 +128,16 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
   'ambay-garage': {
     title: 'Ambay Garage',
     description:
-      'Website profil dan katalog layanan bengkel otomotif dengan navigasi layanan terstruktur dan tampilan modern.',
+      'Website profil dan sistem katalog layanan bengkel otomotif berbasis Next.js dan TypeScript dengan tampilan modern dan responsif.',
     category: 'UI & Web',
     featured: true,
     priority: 74,
-    tags: ['TypeScript', 'Business Web', 'Vercel'],
-  },
-  sikoreksi: {
-    title: 'SiKoreksi',
-    description:
-      'Alat bantu koreksi dan rekapitulasi penilaian berbasis web untuk mempercepat proses evaluasi akademik.',
-    category: 'EdTech',
-    featured: false,
-    priority: 70,
-    tags: ['JavaScript', 'EdTech'],
+    tags: ['Next.js', 'TypeScript', 'Vercel'],
   },
   'simulasi-tka-sd': {
     title: 'Simulasi TKA SD',
     description:
-      'Platform latihan simulasi Tes Kemampuan Akademik jenjang SD/MI dengan antarmuka ujian interaktif.',
+      'Platform latihan simulasi Tes Kemampuan Akademik jenjang SD/MI berbasis web interaktif untuk persiapan ujian siswa.',
     category: 'EdTech',
     featured: false,
     priority: 64,
@@ -117,7 +146,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
   'simulasi-skor-spmb-kelas-industri': {
     title: 'Simulasi Skor SPMB Kelas Industri',
     description:
-      'Alat hitung skor SPMB tingkat SMK Jalur Prestasi Akademik untuk persiapan Kelas Industri.',
+      'Untuk menghitung skor SPMB tingkat SMK Jalur Prestasi Akademik Persiapan Kelas Industri.',
     category: 'EdTech',
     featured: false,
     priority: 60,
@@ -126,7 +155,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
   'responsive-resume-cv': {
     title: 'Responsive Resume CV',
     description:
-      'Template CV dan resume berbasis web yang responsif, rapi saat dicetak, dan mudah disesuaikan.',
+      'Template CV dan resume berbasis web yang responsif, rapi saat dicetak, serta mudah dikustomisasi untuk kebutuhan lamaran kerja.',
     category: 'UI & Web',
     featured: false,
     priority: 58,
@@ -135,7 +164,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
   'Cryptarithm-Solver': {
     title: 'Cryptarithm Solver',
     description:
-      'Pemecah teka-teki aritmetika sandi (cryptarithm) interaktif menggunakan algoritma pencarian solusi di browser.',
+      'Pemecah teka-teki aritmetika sandi (cryptarithm) interaktif berbasis JavaScript menggunakan algoritma pencarian solusi di browser.',
     category: 'AI & Logic',
     featured: false,
     priority: 54,
@@ -144,7 +173,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
   'javascript-sudoku': {
     title: 'JavaScript Sudoku',
     description:
-      'Permainan Sudoku interaktif berbasis JavaScript murni dengan validasi langkah secara langsung.',
+      'Permainan Sudoku interaktif berbasis JavaScript murni dengan validasi langkah dan pengecekan papan secara langsung.',
     category: 'AI & Logic',
     featured: false,
     priority: 50,
@@ -159,10 +188,28 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     priority: 46,
     tags: ['HTML', 'Landing Page'],
   },
+  portfolio: {
+    title: 'Liquid Glass Static Portfolio',
+    description:
+      'Eksplorasi personal portfolio statis bergaya Liquid Glass menggunakan HTML, CSS, dan JavaScript murni tanpa framework.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 44,
+    tags: ['HTML', 'CSS', 'JavaScript'],
+  },
+  'tiyoy.github.io': {
+    title: 'Personal Portfolio (GitHub Pages)',
+    description:
+      'Website personal portfolio utama yang dipublikasikan melalui GitHub Pages dengan tata letak ringkas dan responsif.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 42,
+    tags: ['HTML', 'GitHub Pages'],
+  },
   'glassmorphism-indonesia-covid': {
     title: 'Glassmorphism Covid-19 Monitor',
     description:
-      'Eksplorasi dashboard pemantauan data Covid-19 Indonesia dengan pendekatan antarmuka kaca transparan.',
+      'Dashboard pemantauan data Covid-19 Indonesia dengan pendekatan antarmuka kaca transparan (glassmorphism).',
     category: 'UI & Web',
     featured: false,
     priority: 40,
@@ -177,14 +224,122 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     priority: 38,
     tags: ['JavaScript', 'Glassmorphism'],
   },
+  'landingpage-tiyoyid': {
+    title: 'Landing Page TiyoyID',
+    description:
+      'Landing page layanan jasa pembuatan website TiyoyID dengan tampilan profil layanan dan informasi pemesanan.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 36,
+    tags: ['JavaScript', 'Landing Page'],
+  },
+  'cek-covid19': {
+    title: 'Cek COVID-19 Indonesia',
+    description:
+      'Portal web informasi jumlah kasus, data sebaran per provinsi, serta panduan pencegahan COVID-19 di Indonesia.',
+    category: 'Web App',
+    featured: false,
+    priority: 35,
+    tags: ['HTML', 'Web Info'],
+  },
+  'game-suwit-jawa': {
+    title: 'Game Suwit Jawa',
+    description:
+      'Permainan tradisional Suwit Jawa berbasis web interaktif yang dibangun menggunakan HTML, CSS, dan JavaScript.',
+    category: 'AI & Logic',
+    featured: false,
+    priority: 34,
+    tags: ['JavaScript', 'Mini Game'],
+  },
+  wedding: {
+    title: 'Undangan Pernikahan Arctic Rose',
+    description:
+      'Template website undangan pernikahan digital bertema Arctic Rose lengkap dengan detail acara dan galeri responsif.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 33,
+    tags: ['CSS', 'Undangan Digital'],
+  },
+  'fitri-irsal': {
+    title: 'Undangan Digital Fitri & Irsal',
+    description:
+      'Website undangan pernikahan digital Fitri & Irsal lengkap dengan jadwal acara, lokasi, dan fitur amplop digital.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 32,
+    tags: ['CSS', 'Undangan Digital'],
+  },
   'mutant-nikah': {
     title: 'Landing Page Undangan Digital',
     description:
       'Website landing page undangan pernikahan statis dengan tata letak responsif.',
     category: 'UI & Web',
     featured: false,
-    priority: 32,
+    priority: 31,
     tags: ['CSS', 'Landing Page'],
+  },
+  portofolioku: {
+    title: 'Portofolioku',
+    description:
+      'Website profil dan portofolio pribadi versi awal dengan navigasi satu halaman yang bersih dan responsif.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 30,
+    tags: ['CSS', 'Portfolio'],
+  },
+  'portofolio-glassmorphism': {
+    title: 'Portofolio Glassmorphism',
+    description:
+      'Eksperimen website portofolio pribadi dengan gaya visual glassmorphism berbasis CSS modern.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 28,
+    tags: ['CSS', 'Glassmorphism'],
+  },
+  idul_fitri: {
+    title: 'Ucapan Idul Fitri 1443 H',
+    description:
+      'Halaman kartu ucapan digital interaktif Hari Raya Idul Fitri 1443 H dengan animasi efek CSS dan JavaScript.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 24,
+    tags: ['CSS', 'JavaScript'],
+  },
+  'ucapan-lebaran': {
+    title: 'Ucapan Lebaran 1442 H',
+    description:
+      'Halaman kartu ucapan Hari Raya Idul Fitri 1442 H berbasis web dengan tampilan ringan dan responsif.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 22,
+    tags: ['CSS', 'Web Card'],
+  },
+  mutant: {
+    title: 'Kartu Ucapan Ulang Tahun Interaktif',
+    description:
+      'Halaman ucapan ulang tahun interaktif berbasis JavaScript dengan rangkaian animasi teks dan efek visual di browser.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 20,
+    tags: ['JavaScript', 'Interactive'],
+  },
+  ultah: {
+    title: 'Web Ucapan Selamat Ulang Tahun',
+    description:
+      'Halaman web ucapan selamat ulang tahun dengan animasi efek interaktif menggunakan CSS dan JavaScript.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 18,
+    tags: ['CSS', 'Interactive'],
+  },
+  'ucapan-buat-doi': {
+    title: 'Kartu Ucapan Digital Personal',
+    description:
+      'Halaman kartu ucapan digital interaktif berbasis HTML sederhana untuk dikirimkan secara personal.',
+    category: 'UI & Web',
+    featured: false,
+    priority: 16,
+    tags: ['HTML', 'Web Card'],
   },
 };
 

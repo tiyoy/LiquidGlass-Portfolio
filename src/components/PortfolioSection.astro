@@ -10,6 +10,7 @@ import {
   ChevronDown,
   FolderGit2,
   RefreshCw,
+  Pin,
 } from '@lucide/astro';
 import GitHubIcon from './icons/GitHubIcon.astro';
 import { PROFILE } from '../data/profile';
@@ -17,16 +18,19 @@ import type { PortfolioProject } from '../lib/github';
 
 interface Props {
   projects: PortfolioProject[];
+  pinnedSlugs: string[];
   totalPublicRepos: number;
   liveDemoCount: number;
   source: 'live-api' | 'fallback-snapshot';
 }
 
-const { projects, totalPublicRepos, liveDemoCount, source } = Astro.props;
+const { projects, pinnedSlugs, totalPublicRepos, liveDemoCount, source } = Astro.props;
 
 const INITIAL_VISIBLE = 9;
+const pinnedCount = projects.filter((p) => p.pinned).length;
 const filterOptions = [
   { key: 'all', label: 'Semua' },
+  ...(pinnedCount > 0 ? [{ key: 'pinned', label: `Pinned (${pinnedCount})` }] : []),
   { key: 'live', label: `Live Demo (${liveDemoCount})` },
   { key: 'TypeScript', label: 'TypeScript' },
   { key: 'JavaScript', label: 'JavaScript' },
@@ -163,6 +167,7 @@ const filterOptions = [
       id="portfolio-grid"
       data-initial-visible={INITIAL_VISIBLE}
       data-github-username={PROFILE.githubUsername}
+      data-pinned-slugs={JSON.stringify(pinnedSlugs)}
       class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
     >
       {
@@ -176,23 +181,33 @@ const filterOptions = [
             data-updated={project.updatedAt}
             data-stars={project.stars}
             data-live-url={project.liveUrl ?? ''}
+            data-pinned={project.pinned ? 'true' : 'false'}
             data-language={project.language}
             data-category={project.category}
             data-has-live={project.liveUrl ? 'true' : 'false'}
             data-search={`${project.title} ${project.slug} ${project.description} ${project.language} ${project.category} ${project.tags.join(' ')}`.toLowerCase()}
             class:list={[
               'liquid-glass liquid-glass-interactive rounded-3xl p-5 sm:p-6 flex flex-col justify-between',
+              project.pinned && 'border-sapphire-border',
               index >= INITIAL_VISIBLE && 'hidden',
             ]}
           >
             <div>
               <!-- Top Metadata Bar -->
               <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center rounded-full bg-sapphire-tint border border-sapphire-border px-2.5 py-1 font-mono text-[11px] font-semibold text-sapphire-ink">
-                  {project.category}
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {project.pinned && (
+                    <span class="inline-flex items-center gap-1 rounded-full bg-sapphire px-2.5 py-1 font-mono text-[11px] font-semibold text-on-sapphire">
+                      <Pin class="h-3 w-3" aria-hidden="true" />
+                      <span>Pinned</span>
+                    </span>
+                  )}
+                  <span class="inline-flex items-center rounded-full bg-sapphire-tint border border-sapphire-border px-2.5 py-1 font-mono text-[11px] font-semibold text-sapphire-ink">
+                    {project.category}
+                  </span>
+                </div>
 
-                <span class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+                <span class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted shrink-0">
                   <span
                     class="h-2.5 w-2.5 rounded-full shrink-0"
                     style={`background-color: ${project.languageColor};`}
@@ -351,6 +366,13 @@ const filterOptions = [
 
   const initialVisible = Number(grid?.dataset.initialVisible || '9');
   const githubUsername = grid?.dataset.githubUsername || 'tiyoy';
+  let pinnedSlugs: string[] = [];
+  try {
+    const parsedPins = JSON.parse(grid?.dataset.pinnedSlugs || '[]');
+    if (Array.isArray(parsedPins)) pinnedSlugs = parsedPins;
+  } catch {
+    pinnedSlugs = [];
+  }
   let activeFilter = 'all';
   let searchQuery = '';
   let isExpanded = false;
@@ -363,6 +385,7 @@ const filterOptions = [
         updatedAt: card.dataset.updated || '',
         stars: Number(card.dataset.stars || '0'),
         liveUrl: card.dataset.liveUrl || null,
+        pinned: card.dataset.pinned === 'true',
       }))
     );
   }
@@ -378,11 +401,14 @@ const filterOptions = [
       const lang = card.dataset.language || '';
       const cat = card.dataset.category || '';
       const hasLive = card.dataset.hasLive === 'true';
+      const isPinned = card.dataset.pinned === 'true';
       const searchText = card.dataset.search || '';
 
       let matchesFilter = true;
       if (activeFilter === 'live') {
         matchesFilter = hasLive;
+      } else if (activeFilter === 'pinned') {
+        matchesFilter = isPinned;
       } else if (activeFilter !== 'all') {
         matchesFilter = lang === activeFilter || cat === activeFilter;
       }
@@ -489,7 +515,7 @@ const filterOptions = [
     if (syncBtn) syncBtn.disabled = true;
     syncIcon?.classList.add('animate-spin');
 
-    const result = await fetchHybridGitHubProjects(githubUsername, forceRefresh);
+    const result = await fetchHybridGitHubProjects(githubUsername, forceRefresh, pinnedSlugs);
 
     syncIcon?.classList.remove('animate-spin');
     if (syncBtn) syncBtn.disabled = false;

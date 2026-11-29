@@ -13,25 +13,29 @@ export interface SyncedGitHubPayload {
   rateLimited?: boolean;
 }
 
-const CACHE_KEY = 'cm-github-hybrid-v2';
-const LEGACY_CACHE_KEY = 'cm-github-hybrid-v1';
+const CACHE_KEY = 'cm-github-hybrid-v3';
+const LEGACY_CACHE_KEYS = ['cm-github-hybrid-v1', 'cm-github-hybrid-v2'];
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit agar perubahan/penghapusan repo cepat terlihat namun tetap hemat rate limit
 
 interface StoredCache {
   fetchedAt: number;
   totalPublicRepos: number;
+  pinnedKey: string;
   projects: PortfolioProject[];
 }
 
-function readCache(): StoredCache | null {
+function readCache(pinnedKey: string): StoredCache | null {
   try {
-    localStorage.removeItem(LEGACY_CACHE_KEY);
+    for (const oldKey of LEGACY_CACHE_KEYS) {
+      localStorage.removeItem(oldKey);
+    }
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredCache;
     if (
       parsed &&
       typeof parsed.fetchedAt === 'number' &&
+      parsed.pinnedKey === pinnedKey &&
       Array.isArray(parsed.projects) &&
       Date.now() - parsed.fetchedAt < CACHE_TTL_MS
     ) {
@@ -53,10 +57,13 @@ function writeCache(data: StoredCache) {
 
 export async function fetchHybridGitHubProjects(
   username: string,
-  forceRefresh = false
+  forceRefresh = false,
+  pinnedSlugs: string[] = []
 ): Promise<SyncedGitHubPayload | null> {
+  const pinnedKey = pinnedSlugs.join(',').toLowerCase();
+
   if (!forceRefresh) {
-    const cached = readCache();
+    const cached = readCache(pinnedKey);
     if (cached) {
       return {
         fetchedAt: cached.fetchedAt,
@@ -98,10 +105,11 @@ export async function fetchHybridGitHubProjects(
     const rawRepos = (await res.json()) as RawGitHubRepo[];
     if (!Array.isArray(rawRepos) || rawRepos.length === 0) return null;
 
-    const projects = normalizeRepos(rawRepos);
+    const projects = normalizeRepos(rawRepos, pinnedSlugs);
     const payload: StoredCache = {
       fetchedAt: Date.now(),
       totalPublicRepos: rawRepos.length,
+      pinnedKey,
       projects,
     };
     writeCache(payload);
@@ -144,6 +152,10 @@ function createSvgIcon(paths: string[], className: string): SVGSVGElement {
 }
 
 const ICONS = {
+  pin: [
+    'M12 17v5',
+    'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',
+  ],
   folderGit: [
     'M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5',
     'M13 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
@@ -189,13 +201,13 @@ export function createProjectCardElement(
   article.dataset.updated = project.updatedAt;
   article.dataset.stars = String(project.stars);
   article.dataset.liveUrl = project.liveUrl ?? '';
+  article.dataset.pinned = project.pinned ? 'true' : 'false';
   article.dataset.language = project.language;
   article.dataset.category = project.category;
   article.dataset.hasLive = project.liveUrl ? 'true' : 'false';
   article.dataset.search =
     `${project.title} ${project.slug} ${project.description} ${project.language} ${project.category} ${project.tags.join(' ')}`.toLowerCase();
-  article.className =
-    'liquid-glass liquid-glass-interactive rounded-3xl p-5 sm:p-6 flex flex-col justify-between';
+  article.className = `liquid-glass liquid-glass-interactive rounded-3xl p-5 sm:p-6 flex flex-col justify-between${project.pinned ? ' border-sapphire-border' : ''}`;
 
   const topWrap = document.createElement('div');
 
@@ -203,13 +215,27 @@ export function createProjectCardElement(
   const topBar = document.createElement('div');
   topBar.className = 'flex items-center justify-between gap-2';
 
+  const badgesWrap = document.createElement('div');
+  badgesWrap.className = 'flex flex-wrap items-center gap-1.5';
+
+  if (project.pinned) {
+    const pinBadge = document.createElement('span');
+    pinBadge.className =
+      'inline-flex items-center gap-1 rounded-full bg-sapphire px-2.5 py-1 font-mono text-[11px] font-semibold text-on-sapphire';
+    const pinTxt = document.createElement('span');
+    pinTxt.textContent = 'Pinned';
+    pinBadge.append(createSvgIcon(ICONS.pin, 'h-3 w-3'), pinTxt);
+    badgesWrap.appendChild(pinBadge);
+  }
+
   const catBadge = document.createElement('span');
   catBadge.className =
     'inline-flex items-center rounded-full bg-sapphire-tint border border-sapphire-border px-2.5 py-1 font-mono text-[11px] font-semibold text-sapphire-ink';
   catBadge.textContent = project.category;
+  badgesWrap.appendChild(catBadge);
 
   const langWrap = document.createElement('span');
-  langWrap.className = 'inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted';
+  langWrap.className = 'inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted shrink-0';
   const langDot = document.createElement('span');
   langDot.className = 'h-2.5 w-2.5 rounded-full shrink-0';
   langDot.style.backgroundColor = project.languageColor;
@@ -218,7 +244,7 @@ export function createProjectCardElement(
   langText.textContent = project.language;
   langWrap.append(langDot, langText);
 
-  topBar.append(catBadge, langWrap);
+  topBar.append(badgesWrap, langWrap);
 
   // Title & Slug
   const titleBlock = document.createElement('div');
@@ -328,7 +354,15 @@ export function createProjectCardElement(
 }
 
 export function buildProjectsFingerprint(
-  items: Array<{ slug: string; updatedAt: string; stars: number; liveUrl: string | null }>
+  items: Array<{
+    slug: string;
+    updatedAt: string;
+    stars: number;
+    liveUrl: string | null;
+    pinned?: boolean;
+  }>
 ): string {
-  return items.map((i) => `${i.slug}|${i.updatedAt}|${i.stars}|${i.liveUrl ?? ''}`).join(';');
+  return items
+    .map((i) => `${i.slug}|${i.updatedAt}|${i.stars}|${i.liveUrl ?? ''}|${i.pinned ? 1 : 0}`)
+    .join(';');
 }

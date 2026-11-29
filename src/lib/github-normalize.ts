@@ -1,4 +1,5 @@
 import {
+  EXTRA_PINNED_REPOS,
   LANGUAGE_COLORS,
   PROJECT_OVERRIDES,
   type ProjectCategory,
@@ -42,6 +43,8 @@ export interface PortfolioProject {
   updatedAt: string;
   updatedLabel: string;
   featured: boolean;
+  pinned: boolean;
+  pinOrder: number;
   tags: string[];
 }
 
@@ -59,6 +62,8 @@ const MONTH_ID = [
   'Nov',
   'Des',
 ];
+
+const MAX_PINNED_PROJECTS = 9;
 
 export function formatRepoTitle(slug: string): string {
   return slug
@@ -95,7 +100,8 @@ export function inferCategory(repo: RawGitHubRepo): ProjectCategory {
     text.includes('agent') ||
     text.includes('ai') ||
     text.includes('solver') ||
-    text.includes('sudoku')
+    text.includes('sudoku') ||
+    text.includes('suwit')
   ) {
     return 'AI & Logic';
   }
@@ -112,23 +118,52 @@ export function inferCategory(repo: RawGitHubRepo): ProjectCategory {
   }
   if (
     text.includes('portfolio') ||
+    text.includes('portofolio') ||
     text.includes('glass') ||
     text.includes('landing') ||
     text.includes('cafe') ||
-    text.includes('resume')
+    text.includes('resume') ||
+    text.includes('wedding') ||
+    text.includes('nikah')
   ) {
     return 'UI & Web';
   }
   return 'Web App';
 }
 
-export function normalizeRepos(rawRepos: RawGitHubRepo[]): PortfolioProject[] {
-  const originalRepos = rawRepos.filter((repo) => !repo.fork && !repo.archived);
+export function mergePinnedSlugs(githubPinnedSlugs: string[] = []): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
 
-  const normalized = originalRepos.map((repo) => {
+  for (const slug of [...githubPinnedSlugs, ...EXTRA_PINNED_REPOS]) {
+    const clean = slug.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(clean);
+    if (merged.length >= MAX_PINNED_PROJECTS) break;
+  }
+  return merged;
+}
+
+export function normalizeRepos(
+  rawRepos: RawGitHubRepo[],
+  githubPinnedSlugs: string[] = []
+): PortfolioProject[] {
+  const mergedPins = mergePinnedSlugs(githubPinnedSlugs);
+  const pinOrderMap = new Map<string, number>();
+  mergedPins.forEach((slug, idx) => pinOrderMap.set(slug.toLowerCase(), idx));
+
+  // Keep all original non-archived repos PLUS any explicitly pinned repo on GitHub
+  const eligibleRepos = rawRepos.filter(
+    (repo) => (!repo.fork && !repo.archived) || pinOrderMap.has(repo.name.toLowerCase())
+  );
+
+  const normalized = eligibleRepos.map((repo) => {
     const override = PROJECT_OVERRIDES[repo.name];
     const liveUrl = sanitizeHttpUrl(repo.homepage);
-    const repoUrl = sanitizeHttpUrl(repo.html_url) ?? `${PROFILE.githubUrl}/${encodeURIComponent(repo.name)}`;
+    const repoUrl =
+      sanitizeHttpUrl(repo.html_url) ?? `${PROFILE.githubUrl}/${encodeURIComponent(repo.name)}`;
     const language = repo.language ?? 'Web';
     const languageColor = LANGUAGE_COLORS[language] ?? LANGUAGE_COLORS.Default;
     const category = override?.category ?? inferCategory(repo);
@@ -145,6 +180,10 @@ export function normalizeRepos(rawRepos: RawGitHubRepo[]): PortfolioProject[] {
       repo.topics && repo.topics.length > 0
         ? repo.topics.slice(0, 3)
         : override?.tags ?? [language, category];
+
+    const pinIndex = pinOrderMap.get(repo.name.toLowerCase());
+    const pinned = pinIndex !== undefined;
+    const pinOrder = pinned ? pinIndex : Number.MAX_SAFE_INTEGER;
 
     const priorityScore =
       (override?.priority ?? 0) +
@@ -166,13 +205,25 @@ export function normalizeRepos(rawRepos: RawGitHubRepo[]): PortfolioProject[] {
         forks: repo.forks_count ?? 0,
         updatedAt: repo.updated_at,
         updatedLabel: formatUpdatedDate(repo.updated_at),
-        featured: override?.featured ?? Boolean(liveUrl),
+        featured: pinned || (override?.featured ?? Boolean(liveUrl)),
+        pinned,
+        pinOrder,
         tags,
       } satisfies PortfolioProject,
       priorityScore,
     };
   });
 
-  normalized.sort((a, b) => b.priorityScore - a.priorityScore);
+  // Urutan: proyek Pinned (sesuai urutan pin GitHub di posisi teratas 9 awal), lalu skor prioritas
+  normalized.sort((a, b) => {
+    if (a.project.pinned !== b.project.pinned) {
+      return a.project.pinned ? -1 : 1;
+    }
+    if (a.project.pinned && b.project.pinned) {
+      return a.project.pinOrder - b.project.pinOrder;
+    }
+    return b.priorityScore - a.priorityScore;
+  });
+
   return normalized.map((entry) => entry.project);
 }

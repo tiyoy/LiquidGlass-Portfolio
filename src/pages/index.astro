@@ -26,6 +26,7 @@ const githubPortfolio = await getGitHubPortfolio();
 
     <PortfolioSection
       projects={githubPortfolio.projects}
+      pinnedSlugs={githubPortfolio.pinnedSlugs}
       totalPublicRepos={githubPortfolio.totalPublicRepos}
       liveDemoCount={githubPortfolio.liveDemoCount}
       source={githubPortfolio.source}
