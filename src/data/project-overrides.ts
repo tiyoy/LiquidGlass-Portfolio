@@ -30,11 +30,11 @@ export const FALLBACK_GITHUB_PINNED_REPOS: string[] = [
  */
 export const EXTRA_PINNED_REPOS: string[] = [
   'arisanku',
-  'yt-agent-studio',
+  'kasbon',
   'kalkulator-skor-spmb',
+  'yt-agent-studio',
   'Alquran-Digital',
   'ambay-garage',
-  'buku-utang',
 ];
 
 /**
@@ -147,7 +147,7 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     description:
       'Aplikasi PWA pencatat kasbon dan hutang harian serta rekap mingguan siap tagih via WhatsApp dengan pendekatan Offline-First, Mobile-First, dan Smart Expression Parser.',
     category: 'Utility',
-    featured: false,
+    featured: true,
     priority: 75,
     tags: ['JavaScript', 'PWA Offline', 'Utility'],
   },
