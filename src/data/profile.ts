@@ -28,14 +28,14 @@ export const PROFILE = {
   location: 'Kabupaten Bogor, Indonesia',
   availability: 'Tersedia untuk proyek & kolaborasi',
   responseTime: 'Respons dalam < 24 jam kerja',
-  badgeId: 'ID-2026-CM',
+  badgeId: `ID-${new Date().getFullYear()}-CM`,
   // Typing text bergantian di Hero Section (aksen Biru Safir solid tanpa gradasi)
   typingRoles: [
     'Independent Web Developer',
     'Fullstack Developer',
     'Tech & AI Enthusiast',
   ] as const,
-  heroEyebrow: 'Personal Portfolio · 2026',
+  heroEyebrow: `Personal Portfolio · ${new Date().getFullYear()}`,
   heroHeadline: 'Cecep Maulana',
   heroDescription:
     'Membangun aplikasi web fullstack yang cepat, terstruktur, dan mudah dipakai — memadukan arsitektur modern, integrasi AI praktis, serta presisi antarmuka yang bersih.',

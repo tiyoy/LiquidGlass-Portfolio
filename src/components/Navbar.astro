@@ -103,14 +103,13 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
                 href={item.href}
                 data-mobile-nav-link={item.id}
                 class:list={[
-                  'mobile-nav-link flex min-h-[48px] items-center justify-between rounded-2xl px-4 py-3 text-base font-medium transition-colors',
+                  'mobile-nav-link flex min-h-[48px] items-center rounded-2xl px-4 py-3 text-base font-medium transition-colors',
                   idx === 0
                     ? 'bg-sapphire-tint text-sapphire-ink border border-sapphire-border'
                     : 'text-ink border border-transparent hover:bg-canvas-subtle',
                 ]}
               >
                 <span>{item.label}</span>
-                <span class="font-mono text-xs text-ink-muted">0{idx + 1}</span>
               </a>
             </li>
           ))

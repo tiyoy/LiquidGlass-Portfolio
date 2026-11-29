@@ -70,7 +70,7 @@ export function formatRepoTitle(slug: string): string {
 
 export function formatUpdatedDate(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '2026';
+  if (Number.isNaN(date.getTime())) return String(new Date().getFullYear());
   return `${MONTH_ID[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 

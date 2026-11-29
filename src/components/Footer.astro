@@ -2,6 +2,8 @@
 import { ArrowUp, Mail } from '@lucide/astro';
 import GitHubIcon from './icons/GitHubIcon.astro';
 import { NAV_ITEMS, PROFILE } from '../data/profile';
+
+const currentYear = new Date().getFullYear();
 ---
 
 <footer class="px-4 sm:px-6 pb-10 pt-8">
@@ -79,9 +81,19 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       <div
         class="mt-6 pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-ink-muted"
       >
-        <p>&copy; 2026 {PROFILE.name}. Seluruh hak cipta dilindungi.</p>
+        <p>
+          &copy; <span id="footer-year">{currentYear}</span> {PROFILE.name}. Seluruh hak cipta dilindungi.
+        </p>
         <p class="font-mono">Liquid Glass Solid · Zero Gradient · Zero Emoji</p>
       </div>
     </div>
   </div>
 </footer>
+
+<script>
+  const yearEl = document.getElementById('footer-year');
+  const liveYear = String(new Date().getFullYear());
+  if (yearEl && yearEl.textContent !== liveYear) {
+    yearEl.textContent = liveYear;
+  }
+</script>
