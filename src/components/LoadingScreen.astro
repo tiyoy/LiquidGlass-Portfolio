@@ -7,7 +7,7 @@ import { PROFILE } from '../data/profile';
   role="status"
   aria-live="polite"
   aria-label={`Sedang memuat halaman portfolio ${PROFILE.name}`}
-  class="fixed inset-0 z-[100] flex items-center justify-center px-6 canvas-matrix transition-all duration-500 ease-out"
+  class="fixed inset-0 z-[100] flex items-center justify-center px-6 canvas-matrix transition-[opacity,transform] duration-300 ease-out"
 >
   <div class="liquid-glass-strong w-full max-w-[360px] rounded-3xl p-7 sm:p-8 text-center">
     <!-- Reactive Circular Progress Ring + CM Monogram (Pure Solid SVG, Zero Gradients) -->
@@ -126,29 +126,26 @@ import { PROFILE } from '../data/profile';
 
     const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // 263.89378...
     let current = 0;
-    let target = 18;
+    let target = 36;
     let fontsDone = false;
-    let windowDone = document.readyState === 'complete';
-    let lanyardDone = Boolean((window as Window & { __cmLanyardReady?: boolean }).__cmLanyardReady);
+    let docReady = document.readyState !== 'loading';
     let finished = false;
     let rafId = 0;
+    let lastRenderedRounded = -1;
 
     function recomputeTarget() {
-      let next = 18;
-      if (fontsDone) next += 26; // 44%
-      if (windowDone) next += 26; // 70%
-      if (lanyardDone) next += 30; // 100%
+      let next = 36;
+      if (docReady) next += 28; // 64%
+      if (fontsDone) next += 36; // 100%
       target = Math.max(target, Math.min(100, next));
 
       if (phaseEl) {
         if (target >= 100) {
           phaseEl.textContent = 'Siap ditampilkan';
-        } else if (windowDone && !lanyardDone) {
-          phaseEl.textContent = 'Merender Lanyard 3D...';
-        } else if (fontsDone) {
-          phaseEl.textContent = 'Memuat aset halaman...';
+        } else if (docReady) {
+          phaseEl.textContent = 'Memuat tipografi & antarmuka...';
         } else {
-          phaseEl.textContent = 'Memuat tipografi & tata letak...';
+          phaseEl.textContent = 'Menyiapkan antarmuka...';
         }
       }
     }
@@ -163,37 +160,26 @@ import { PROFILE } from '../data/profile';
       fontsDone = true;
     }
 
-    // Milestone 2: Window assets
-    if (windowDone) {
+    // Milestone 2: DOM Interactive (do not block interactivity waiting for Three.js WebGL compilation)
+    if (docReady) {
       recomputeTarget();
     } else {
-      window.addEventListener(
-        'load',
+      document.addEventListener(
+        'DOMContentLoaded',
         () => {
-          windowDone = true;
+          docReady = true;
           recomputeTarget();
         },
         { once: true }
       );
     }
 
-    // Milestone 3: Three.js 3D Lanyard ready
-    window.addEventListener(
-      'cm:lanyard-ready',
-      () => {
-        lanyardDone = true;
-        recomputeTarget();
-      },
-      { once: true }
-    );
-
-    // Failsafe cap: never block visitor longer than 2.2 seconds even on slow WebGL/network
+    // Fast failsafe cap: page is always interactive within 750ms even on slow connections
     const failsafeTimer = globalThis.setTimeout(() => {
       fontsDone = true;
-      windowDone = true;
-      lanyardDone = true;
+      docReady = true;
       recomputeTarget();
-    }, 2200);
+    }, 750);
 
     function finishLoader() {
       if (finished) return;
@@ -204,7 +190,7 @@ import { PROFILE } from '../data/profile';
       // Snap visually to exact 100%
       renderProgress(100);
       if (phaseEl) phaseEl.textContent = 'Siap ditampilkan';
-      if (emblemEl) emblemEl.style.transform = 'scale(1.06)';
+      if (emblemEl) emblemEl.style.transform = 'scale(1.05)';
 
       globalThis.setTimeout(() => {
         document.documentElement.classList.remove('is-loading');
@@ -214,8 +200,8 @@ import { PROFILE } from '../data/profile';
 
         globalThis.setTimeout(() => {
           loader?.remove();
-        }, 440);
-      }, 190);
+        }, 320);
+      }, 90);
     }
 
     function renderProgress(value: number) {
@@ -223,9 +209,12 @@ import { PROFILE } from '../data/profile';
       const rounded = Math.round(clamped);
       const ratio = clamped / 100;
 
-      if (percentEl) percentEl.textContent = String(rounded);
+      if (rounded !== lastRenderedRounded) {
+        lastRenderedRounded = rounded;
+        if (percentEl) percentEl.textContent = String(rounded);
+        if (barWrap) barWrap.setAttribute('aria-valuenow', String(rounded));
+      }
       if (barEl) barEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      if (barWrap) barWrap.setAttribute('aria-valuenow', String(rounded));
       if (ringEl) {
         const offset = RING_CIRCUMFERENCE * (1 - ratio);
         ringEl.style.strokeDashoffset = offset.toFixed(2);
@@ -239,16 +228,15 @@ import { PROFILE } from '../data/profile';
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Subtle creep up to 94% while waiting for final milestone so counter feels alive & reactive
       if (target < 100 && current < Math.min(target + 14, 94)) {
-        target = Math.min(94, target + dt * 12);
+        target = Math.min(94, target + dt * 24);
       }
 
       const diff = target - current;
-      const speed = target >= 100 ? 11 : 6.5;
+      const speed = target >= 100 ? 18 : 10;
       current += diff * Math.min(1, dt * speed);
 
-      if (target >= 100 && current >= 99.4) {
+      if (target >= 100 && current >= 99) {
         finishLoader();
         return;
       }

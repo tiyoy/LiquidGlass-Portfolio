@@ -119,8 +119,12 @@ export function initScrollMotion() {
     window.addEventListener('cm:page-ready', revealHeroElements, { once: true });
   }
 
-  window.addEventListener('cm:refresh-reveals', () => {
-    document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed)').forEach((el) => {
+  window.addEventListener('cm:refresh-reveals', (event) => {
+    const scopeSelector = (event as CustomEvent<{ scope?: string }>).detail?.scope;
+    const root: ParentNode = scopeSelector
+      ? (document.querySelector(scopeSelector) ?? document)
+      : document;
+    root.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed)').forEach((el) => {
       if (el.classList.contains('hidden')) return;
       el.classList.add('is-revealed');
       observer.unobserve(el);

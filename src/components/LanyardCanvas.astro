@@ -154,10 +154,26 @@ const optimizedAvatar = await getImage({
     }
   }
 
-  // Mount right after first animation frame so LoadingScreen paints immediately while WebGL boots behind it
-  requestAnimationFrame(() => {
-    void mountLanyard();
-  });
+  // Boot Three.js right after initial page becomes ready (keeps first paint & loader exit 100% smooth)
+  const scheduleLanyardMount = () => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(() => void mountLanyard(), { timeout: 250 });
+    } else {
+      globalThis.setTimeout(() => void mountLanyard(), 32);
+    }
+  };
+
+  if (
+    !document.getElementById('app-loader') ||
+    (window as Window & { __cmPageReady?: boolean }).__cmPageReady
+  ) {
+    scheduleLanyardMount();
+  } else {
+    window.addEventListener('cm:page-ready', scheduleLanyardMount, { once: true });
+  }
 
   window.addEventListener('beforeunload', () => {
     controller?.dispose();

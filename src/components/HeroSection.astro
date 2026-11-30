@@ -264,10 +264,16 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
       }
     }
 
+    function syncCaretAnimation() {
+      if (!caretEl) return;
+      caretEl.classList.toggle('is-paused', !isHeroVisible || document.hidden || mq.matches);
+    }
+
     if (heroSection) {
       const heroObserver = new IntersectionObserver(
         ([entry]) => {
           isHeroVisible = entry?.isIntersecting ?? true;
+          syncCaretAnimation();
           if (!isHeroVisible) {
             stopTyping();
           } else if (!mq.matches && !document.hidden && timerId === null) {
@@ -280,6 +286,7 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
     }
 
     document.addEventListener('visibilitychange', () => {
+      syncCaretAnimation();
       if (document.hidden) {
         stopTyping();
       } else if (isHeroVisible && !mq.matches && timerId === null) {
@@ -288,6 +295,7 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
     });
 
     mq.addEventListener('change', () => {
+      syncCaretAnimation();
       if (mq.matches) {
         applyReducedMotionState();
       } else {
@@ -296,5 +304,6 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
     });
 
     startTyping();
+    syncCaretAnimation();
   }
 </script>

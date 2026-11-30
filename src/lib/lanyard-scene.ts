@@ -1,4 +1,41 @@
-import * as THREE from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  ClampToEdgeWrapping,
+  Color,
+  ColorManagement,
+  DataTexture,
+  DirectionalLight,
+  DoubleSide,
+  ExtrudeGeometry,
+  Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  Path,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Quaternion,
+  Raycaster,
+  RepeatWrapping,
+  Scene,
+  Shape,
+  ShapeGeometry,
+  SRGBColorSpace,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Material,
+} from 'three';
 
 export interface LanyardOptions {
   canvas: HTMLCanvasElement;
@@ -43,33 +80,33 @@ interface CardLayout {
 }
 
 interface Body {
-  position: THREE.Vector3;
-  previous: THREE.Vector3;
-  velocity: THREE.Vector3;
-  quaternion: THREE.Quaternion;
-  previousQuaternion: THREE.Quaternion;
-  angular: THREE.Vector3;
+  position: Vector3;
+  previous: Vector3;
+  velocity: Vector3;
+  quaternion: Quaternion;
+  previousQuaternion: Quaternion;
+  angular: Vector3;
   mass: number;
-  inverseInertia: THREE.Vector3;
-  hang: THREE.Vector3;
+  inverseInertia: Vector3;
+  hang: Vector3;
 }
 
 interface Grab {
-  local: THREE.Vector3;
-  rotation: THREE.Quaternion;
+  local: Vector3;
+  rotation: Quaternion;
   reach: number;
-  from: THREE.Vector3;
-  target: THREE.Vector3;
+  from: Vector3;
+  target: Vector3;
 }
 
 interface Simulation {
-  nodes: THREE.Vector3[];
-  previous: THREE.Vector3[];
-  velocities: THREE.Vector3[];
+  nodes: Vector3[];
+  previous: Vector3[];
+  velocities: Vector3[];
   lengths: Float64Array;
   impulses: Float64Array;
   rest: number;
-  anchor: THREE.Vector3;
+  anchor: Vector3;
   body: Body;
   grab: Grab | null;
   turn: number;
@@ -102,7 +139,7 @@ interface Press {
   x: number;
   y: number;
   time: number;
-  point: THREE.Vector3;
+  point: Vector3;
 }
 
 // ============================================================================
@@ -116,9 +153,9 @@ const THICKNESS = 0.018;
 const BEVEL = 0.007;
 const JOINTS = 4;
 const NODE_WEIGHT = 1 / 0.05;
-const MAX_STEP = 1 / 240;
+const MAX_STEP = 1 / 120;
 const ITERATIONS = 3;
-const SAMPLES = 36;
+const SAMPLES = 32;
 const FOV = 24;
 const STRAP_BASE_WIDTH = 0.36;
 const STRAP_WIDTH_MULT = 0.8;
@@ -585,7 +622,7 @@ const createCardLayout = (): CardLayout => {
 
 const buildCardGeometry = (layout: CardLayout) => {
   const { width, height, radius, slot } = layout;
-  const outline = new THREE.Shape();
+  const outline = new Shape();
   traceRoundedRect(
     outline,
     -width / 2 + BEVEL,
@@ -594,7 +631,7 @@ const buildCardGeometry = (layout: CardLayout) => {
     height - BEVEL * 2,
     Math.max(radius - BEVEL, 0.005)
   );
-  const hole = new THREE.Path();
+  const hole = new Path();
   traceRoundedRect(
     hole,
     -slot.width / 2 - BEVEL,
@@ -605,18 +642,18 @@ const buildCardGeometry = (layout: CardLayout) => {
   );
   outline.holes.push(hole);
 
-  const body = new THREE.ExtrudeGeometry(outline, {
+  const body = new ExtrudeGeometry(outline, {
     depth: THICKNESS,
     bevelEnabled: true,
     bevelThickness: BEVEL,
     bevelSize: BEVEL,
-    bevelSegments: 5,
-    curveSegments: 24,
+    bevelSegments: 3,
+    curveSegments: 18,
   });
   body.translate(0, 0, -THICKNESS / 2);
 
   // ShapeGeometry inherits the exact punched slot hole so the ring loops visibly through!
-  const face = new THREE.ShapeGeometry(outline, 24);
+  const face = new ShapeGeometry(outline, 18);
   const position = face.getAttribute('position');
   const uv = face.getAttribute('uv');
   for (let i = 0; i < position.count; i++) {
@@ -631,7 +668,7 @@ const buildCardGeometry = (layout: CardLayout) => {
 };
 
 const buildClampGeometry = (width: number) => {
-  const shape = new THREE.Shape();
+  const shape = new Shape();
   const w = width * 1.16;
   traceRoundedRect(
     shape,
@@ -641,13 +678,13 @@ const buildClampGeometry = (width: number) => {
     CLAMP_BODY - 0.028,
     0.024
   );
-  const geometry = new THREE.ExtrudeGeometry(shape, {
+  const geometry = new ExtrudeGeometry(shape, {
     depth: 0.02,
     bevelEnabled: true,
     bevelThickness: 0.014,
     bevelSize: 0.014,
-    bevelSegments: 6,
-    curveSegments: 10,
+    bevelSegments: 4,
+    curveSegments: 8,
   });
   geometry.translate(0, 0, -0.01);
   return geometry;
@@ -655,10 +692,10 @@ const buildClampGeometry = (width: number) => {
 
 const buildBandGeometry = (count: number) => {
   const columns = BAND_COLUMNS.length;
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * columns * 3), 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(count * columns * 3), 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * columns * 2), 2));
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(count * columns * 3), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(count * columns * 3), 3));
+  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(count * columns * 2), 2));
   const index: number[] = [];
   for (let i = 0; i < count - 1; i++) {
     for (let c = 0; c < columns - 1; c++) {
@@ -670,23 +707,23 @@ const buildBandGeometry = (count: number) => {
   return geometry;
 };
 
-const buildStudioEnvironment = (renderer: THREE.WebGLRenderer) => {
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0.04, 0.04, 0.05);
-  const geometry = new THREE.PlaneGeometry(1, 1);
-  const materials: THREE.Material[] = [];
+const buildStudioEnvironment = (renderer: WebGLRenderer) => {
+  const envScene = new Scene();
+  envScene.background = new Color(0.04, 0.04, 0.05);
+  const geometry = new PlaneGeometry(1, 1);
+  const materials: Material[] = [];
   const addPanel = (
     intensity: number,
     position: [number, number, number],
     scale: [number, number],
     rotation = 0
   ) => {
-    const material = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(intensity, intensity, intensity),
-      side: THREE.DoubleSide,
+    const material = new MeshBasicMaterial({
+      color: new Color(intensity, intensity, intensity),
+      side: DoubleSide,
     });
     materials.push(material);
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = new Mesh(geometry, material);
     mesh.position.set(...position);
     mesh.scale.set(scale[0], scale[1], 1);
     mesh.lookAt(0, 0, 0);
@@ -703,7 +740,7 @@ const buildStudioEnvironment = (renderer: THREE.WebGLRenderer) => {
   addPanel(0.5, [0, -7, 1], [16, 6]);
   addPanel(0.9, [8, 0, -2], [4, 10]);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = new PMREMGenerator(renderer);
   const target = pmrem.fromScene(envScene, 0.035);
   pmrem.dispose();
   geometry.dispose();
@@ -717,7 +754,7 @@ const buildGrainTexture = () => {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return new THREE.CanvasTexture(canvas);
+  if (!ctx) return new CanvasTexture(canvas);
   const random = seeded(7);
   const field = Float32Array.from({ length: size * size }, () => random());
   const height = (x: number, y: number) => {
@@ -743,9 +780,9 @@ const buildGrainTexture = () => {
     }
   }
   ctx.putImageData(image, 0, 0);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
   texture.repeat.set(5, 7);
   return texture;
 };
@@ -783,11 +820,11 @@ const buildWeaveTexture = () => {
       data[i + 3] = 255;
     }
   }
-  const texture = new THREE.DataTexture(data, size, size);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  const texture = new DataTexture(data, size, size);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
@@ -798,7 +835,7 @@ const buildWeaveTexture = () => {
 // ============================================================================
 
 const createSimulation = (): Simulation => {
-  const vectors = () => Array.from({ length: JOINTS + 1 }, () => new THREE.Vector3());
+  const vectors = () => Array.from({ length: JOINTS + 1 }, () => new Vector3());
   return {
     nodes: vectors(),
     previous: vectors(),
@@ -806,17 +843,17 @@ const createSimulation = (): Simulation => {
     lengths: new Float64Array(JOINTS),
     impulses: new Float64Array(JOINTS),
     rest: 1,
-    anchor: new THREE.Vector3(),
+    anchor: new Vector3(),
     body: {
-      position: new THREE.Vector3(),
-      previous: new THREE.Vector3(),
-      velocity: new THREE.Vector3(),
-      quaternion: new THREE.Quaternion(),
-      previousQuaternion: new THREE.Quaternion(),
-      angular: new THREE.Vector3(),
+      position: new Vector3(),
+      previous: new Vector3(),
+      velocity: new Vector3(),
+      quaternion: new Quaternion(),
+      previousQuaternion: new Quaternion(),
+      angular: new Vector3(),
       mass: 1,
-      inverseInertia: new THREE.Vector3(1, 1, 1),
-      hang: new THREE.Vector3(),
+      inverseInertia: new Vector3(1, 1, 1),
+      hang: new Vector3(),
     },
     grab: null,
     turn: 0,
@@ -827,19 +864,19 @@ const createSimulation = (): Simulation => {
 };
 
 const scratch = {
-  a: new THREE.Vector3(),
-  b: new THREE.Vector3(),
-  c: new THREE.Vector3(),
-  d: new THREE.Vector3(),
-  e: new THREE.Vector3(),
-  f: new THREE.Vector3(),
-  g: new THREE.Vector3(),
-  pin: new THREE.Vector3(),
-  q: new THREE.Quaternion(),
-  r: new THREE.Quaternion(),
+  a: new Vector3(),
+  b: new Vector3(),
+  c: new Vector3(),
+  d: new Vector3(),
+  e: new Vector3(),
+  f: new Vector3(),
+  g: new Vector3(),
+  pin: new Vector3(),
+  q: new Quaternion(),
+  r: new Quaternion(),
 };
 
-const applyInverseInertia = (body: Body, vector: THREE.Vector3, out: THREE.Vector3) => {
+const applyInverseInertia = (body: Body, vector: Vector3, out: Vector3) => {
   scratch.r.copy(body.quaternion).invert();
   out.copy(vector).applyQuaternion(scratch.r);
   out.set(
@@ -850,7 +887,7 @@ const applyInverseInertia = (body: Body, vector: THREE.Vector3, out: THREE.Vecto
   return out.applyQuaternion(body.quaternion);
 };
 
-const rotateBody = (q: THREE.Quaternion, w: THREE.Vector3) => {
+const rotateBody = (q: Quaternion, w: Vector3) => {
   const { x: qx, y: qy, z: qz, w: qw } = q;
   q.x += 0.5 * (w.x * qw + w.y * qz - w.z * qy);
   q.y += 0.5 * (w.y * qw + w.z * qx - w.x * qz);
@@ -859,12 +896,12 @@ const rotateBody = (q: THREE.Quaternion, w: THREE.Vector3) => {
   q.normalize();
 };
 
-const bodyWeight = (body: Body, r: THREE.Vector3, normal: THREE.Vector3) => {
+const bodyWeight = (body: Body, r: Vector3, normal: Vector3) => {
   const rn = scratch.c.crossVectors(r, normal);
   return 1 / body.mass + rn.dot(applyInverseInertia(body, rn, scratch.d));
 };
 
-const pushBody = (body: Body, r: THREE.Vector3, impulse: THREE.Vector3) => {
+const pushBody = (body: Body, r: Vector3, impulse: Vector3) => {
   body.position.addScaledVector(impulse, 1 / body.mass);
   rotateBody(
     body.quaternion,
@@ -903,7 +940,7 @@ const solveSegment = (sim: Simulation, i: number, h: number, physics: Physics) =
   else b.addScaledVector(normal, -lambda * wb);
 };
 
-const solvePin = (body: Body, grab: Grab, target: THREE.Vector3) => {
+const solvePin = (body: Body, grab: Grab, target: Vector3) => {
   const r = scratch.g.copy(grab.local).applyQuaternion(body.quaternion);
   const delta = scratch.a.copy(target).sub(body.position).sub(r);
   const distance = delta.length();
@@ -922,7 +959,7 @@ const placeHanging = (sim: Simulation, layout: CardLayout, intro: boolean) => {
     else nodes[i].y -= sim.rest;
   }
   body.quaternion.identity();
-  if (intro) body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+  if (intro) body.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
   body.hang.set(0, layout.hangY, 0);
   const offset = scratch.a.copy(body.hang).applyQuaternion(body.quaternion);
   body.position.copy(nodes[JOINTS]).sub(offset);
@@ -1058,6 +1095,28 @@ const stepSimulation = (sim: Simulation, dt: number, physics: Physics, time: num
   sim.calm = energy < 1.2e-3 ? sim.calm + dt : 0;
 };
 
+// Precomputed static physics parameters (0 object allocations per animation frame)
+const LANYARD_PHYSICS: Physics = Object.freeze({
+  gravity: 40,
+  hold: 40 * mix(2.2, 5.5, 0.5),
+  stiffness: 40 * 10 * JOINTS,
+  spring: 40 * mix(0.1, 0.4, 0.5) * JOINTS,
+  bandDamping: 40 * mix(0.3, 0.08, 0.5) * JOINTS,
+  linearDrag: 0.25 * Math.pow(16, 0.55),
+  angularDrag: 0.5 * Math.pow(12, 0.55),
+  air: 0.15,
+  broadside: 0.5,
+  spinAir: 0.03,
+  nodeDrag: 2.2,
+  nodeAir: 0.2,
+  twist: 30,
+  twistDamping: 3.4,
+  grip: 40,
+  gripDamping: 6,
+  // Zero idle breeze allows the WebGL rAF loop to sleep at 0% GPU once settled!
+  breeze: 0,
+});
+
 // ============================================================================
 // Public Scene Initializer
 // ============================================================================
@@ -1077,12 +1136,12 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     onError,
   } = options;
 
-  THREE.ColorManagement.enabled = true;
+  ColorManagement.enabled = true;
 
-  let renderer: THREE.WebGLRenderer;
+  let renderer: WebGLRenderer;
   try {
     // UI/UX Pro Max: antialias MUST be set at construction time
-    renderer = new THREE.WebGLRenderer({
+    renderer = new WebGLRenderer({
       canvas,
       antialias: true,
       alpha: true,
@@ -1094,8 +1153,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   }
 
   renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1;
 
   // UI/UX Pro Max Accessibility
@@ -1107,96 +1166,94 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   canvas.style.touchAction = 'pan-y';
 
   const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const scene = new THREE.Scene();
+  const scene = new Scene();
   const environment = buildStudioEnvironment(renderer);
   scene.environment = environment.texture;
 
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+  const camera = new PerspectiveCamera(FOV, 1, 0.1, 200);
+  const keyLight = new DirectionalLight(0xffffff, 1.6);
   keyLight.position.set(-2.5, 4, 6);
-  const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+  const fillLight = new DirectionalLight(0xffffff, 0.4);
   fillLight.position.set(3, -1, 4);
   scene.add(keyLight, fillLight);
 
-  // Textures (Zero Gradients)
+  // Textures (Zero Gradients) — defer front texture draw until portrait + fonts load (single GPU upload)
   const grain = buildGrainTexture();
   const weave = buildWeaveTexture();
-  let frontTexture = new THREE.CanvasTexture(paintFrontCard(name, role, location, null));
-  frontTexture.colorSpace = THREE.SRGBColorSpace;
-  frontTexture.anisotropy = anisotropy;
+  let frontTexture: CanvasTexture | null = null;
 
-  const backTexture = new THREE.CanvasTexture(paintBackCard(headline, email, location));
-  backTexture.colorSpace = THREE.SRGBColorSpace;
+  const backTexture = new CanvasTexture(paintBackCard(headline, email, location));
+  backTexture.colorSpace = SRGBColorSpace;
   backTexture.anisotropy = anisotropy;
 
   const strapArt = paintStrapTextureCanvas(strapText);
-  const strapTexture = new THREE.CanvasTexture(strapArt.canvas);
-  strapTexture.colorSpace = THREE.SRGBColorSpace;
+  const strapTexture = new CanvasTexture(strapArt.canvas);
+  strapTexture.colorSpace = SRGBColorSpace;
   strapTexture.anisotropy = anisotropy;
-  strapTexture.wrapS = THREE.ClampToEdgeWrapping;
-  strapTexture.wrapT = THREE.RepeatWrapping;
+  strapTexture.wrapS = ClampToEdgeWrapping;
+  strapTexture.wrapT = RepeatWrapping;
   const tileRatio = strapArt.tileRatio;
   weave.repeat.set(2, 2 * tileRatio);
 
   // Materials (Glossy finish, clean silver brushed metal, woven Sapphire strap)
-  const frontMaterial = new THREE.MeshPhysicalMaterial({
-    map: frontTexture,
+  const frontMaterial = new MeshPhysicalMaterial({
+    color: new Color(0xffffff),
     normalMap: grain,
-    normalScale: new THREE.Vector2(0.06, 0.06),
+    normalScale: new Vector2(0.06, 0.06),
     roughness: 0.4,
     metalness: 0,
     clearcoat: 1,
     clearcoatRoughness: 0.06,
   });
 
-  const backMaterial = new THREE.MeshPhysicalMaterial({
+  const backMaterial = new MeshPhysicalMaterial({
     map: backTexture,
     normalMap: grain,
-    normalScale: new THREE.Vector2(0.06, 0.06),
+    normalScale: new Vector2(0.06, 0.06),
     roughness: 0.4,
     metalness: 0,
     clearcoat: 1,
     clearcoatRoughness: 0.06,
   });
 
-  const edgeMaterial = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(CARD_DARK_BG),
+  const edgeMaterial = new MeshPhysicalMaterial({
+    color: new Color(CARD_DARK_BG),
     roughness: 0.32,
     metalness: 0,
     clearcoat: 1,
     clearcoatRoughness: 0.08,
   });
 
-  const metalMaterial = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#d9dce2'),
+  const metalMaterial = new MeshStandardMaterial({
+    color: new Color('#d9dce2'),
     metalness: 1,
     roughness: 0.16,
   });
 
-  const bandMaterial = new THREE.MeshStandardMaterial({
+  const bandMaterial = new MeshStandardMaterial({
     map: strapTexture,
     normalMap: weave,
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    normalScale: new Vector2(0.55, 0.55),
     roughness: 0.72,
     metalness: 0.04,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
   });
 
   // Card Assembly (with real punched slot hole & looped silver ring)
   const layout = createCardLayout();
   const cardGeoms = buildCardGeometry(layout);
-  const cardGroup = new THREE.Group();
+  const cardGroup = new Group();
 
-  const bodyMesh = new THREE.Mesh(cardGeoms.body, edgeMaterial);
-  const frontMesh = new THREE.Mesh(cardGeoms.face, frontMaterial);
+  const bodyMesh = new Mesh(cardGeoms.body, edgeMaterial);
+  const frontMesh = new Mesh(cardGeoms.face, frontMaterial);
   const backFaceGeom = cardGeoms.face.clone();
-  const backMesh = new THREE.Mesh(backFaceGeom, backMaterial);
+  const backMesh = new Mesh(backFaceGeom, backMaterial);
   frontMesh.position.z = THICKNESS / 2 + BEVEL + 0.0006;
   backMesh.rotation.y = Math.PI;
   backMesh.position.z = -(THICKNESS / 2 + BEVEL + 0.0006);
 
-  const ringGeom = new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72);
-  const ringMesh = new THREE.Mesh(ringGeom, metalMaterial);
+  const ringGeom = new TorusGeometry(RING_RADIUS, RING_TUBE, 12, 48);
+  const ringMesh = new Mesh(ringGeom, metalMaterial);
   ringMesh.rotation.y = Math.PI / 2 - 0.7;
   ringMesh.position.set(0, layout.ringY, 0);
 
@@ -1206,42 +1263,43 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   // Curved 4-Column Ribbon Band
   const strapScale = STRAP_BASE_WIDTH * STRAP_WIDTH_MULT;
   const bandGeometry = buildBandGeometry(SAMPLES);
-  const bandMesh = new THREE.Mesh(bandGeometry, bandMaterial);
+  const bandMesh = new Mesh(bandGeometry, bandMaterial);
   bandMesh.frustumCulled = false;
   scene.add(bandMesh);
 
   // Brushed Silver Clamp + Eyelet Hardware
-  const clampGroup = new THREE.Group();
+  const clampGroup = new Group();
   const clampGeom = buildClampGeometry(strapScale);
-  const clampMesh = new THREE.Mesh(clampGeom, metalMaterial);
+  const clampMesh = new Mesh(clampGeom, metalMaterial);
   clampMesh.position.y = EYELET_RADIUS + CLAMP_BODY / 2 - 0.004;
-  const eyeletGeom = new THREE.TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40);
-  const eyeletMesh = new THREE.Mesh(eyeletGeom, metalMaterial);
+  const eyeletGeom = new TorusGeometry(EYELET_RADIUS, 0.0105, 10, 28);
+  const eyeletMesh = new Mesh(eyeletGeom, metalMaterial);
   clampGroup.add(clampMesh, eyeletMesh);
   scene.add(clampGroup);
 
   // Physics State
   const sim = createSimulation();
-  const controls: THREE.Vector3[] = [];
-  const mouth = new THREE.Vector3();
-  const tuck = new THREE.Vector3();
-  const curve = new THREE.CatmullRomCurve3(controls, false, 'centripetal');
+  const controls: Vector3[] = [];
+  const mouth = new Vector3();
+  const tuck = new Vector3();
+  const curve = new CatmullRomCurve3(controls, false, 'centripetal');
   const view = { width: 1, height: 1 };
 
-  const points = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
-  const sides = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+  const points = Array.from({ length: SAMPLES }, () => new Vector3());
+  const sides = Array.from({ length: SAMPLES }, () => new Vector3());
   const bends = BAND_BEND.map((angle) => [Math.cos(angle), Math.sin(angle)] as [number, number]);
   const work = {
-    tangent: new THREE.Vector3(),
-    toCamera: new THREE.Vector3(),
-    basis: new THREE.Matrix4(),
-    up: new THREE.Vector3(),
-    across: new THREE.Vector3(),
-    facing: new THREE.Vector3(),
-    end: new THREE.Vector3(),
+    tangent: new Vector3(),
+    toCamera: new Vector3(),
+    basis: new Matrix4(),
+    up: new Vector3(),
+    across: new Vector3(),
+    facing: new Vector3(),
+    end: new Vector3(),
   };
 
   let raf = 0;
+  let hoverRaf = 0;
   let last = performance.now();
   let time = 0;
   let visible = true;
@@ -1249,8 +1307,13 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   let scrollResumeTimer: number | null = null;
   let alive = true;
   let placed = false;
+  let textureReady = false;
   let hovering = false;
   let press: Press | null = null;
+  let canvasRect: DOMRect | null = null;
+  let lastDpr = 0;
+  let pendingHoverX = 0;
+  let pendingHoverY = 0;
 
   // UI/UX Pro Max: Reactive prefers-reduced-motion listener
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1259,39 +1322,12 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     reducedMotion = e.matches;
     if (reducedMotion) {
       placeHanging(sim, layout, false);
-      render();
-    } else {
+      if (textureReady) render();
+    } else if (textureReady) {
       start();
     }
   };
   reducedMotionMq.addEventListener('change', onMotionChange);
-
-  const getPhysics = (): Physics => {
-    const gravityValue = 40;
-    const weight = 40;
-    const springy = 0.5;
-    const settle = 0.55;
-    return {
-      gravity: gravityValue,
-      hold: weight * mix(2.2, 5.5, springy),
-      stiffness: weight * 10 * JOINTS,
-      spring: weight * mix(0.1, 0.4, springy) * JOINTS,
-      bandDamping: weight * mix(0.3, 0.08, springy) * JOINTS,
-      linearDrag: 0.25 * Math.pow(16, settle),
-      angularDrag: 0.5 * Math.pow(12, settle),
-      air: 0.15,
-      broadside: 0.5,
-      spinAir: 0.03,
-      nodeDrag: 2.2,
-      nodeAir: 0.2,
-      twist: 30,
-      twistDamping: 3.4,
-      grip: 40,
-      gripDamping: 6,
-      // Zero idle breeze allows the WebGL rAF loop to sleep at 0% GPU once settled!
-      breeze: 0,
-    };
-  };
 
   const frameView = () => {
     const aspect = view.width / Math.max(view.height, 1);
@@ -1399,7 +1435,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   };
 
   const start = () => {
-    if (raf || !visible || !alive || scrolling) return;
+    if (raf || !visible || !alive || scrolling || !textureReady) return;
     sim.calm = 0;
     last = performance.now();
     raf = requestAnimationFrame(tick);
@@ -1408,12 +1444,11 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const tick = (now: number) => {
     raf = 0;
     if (!alive || scrolling) return;
-    const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
+    const dt = Math.min(1 / 30, Math.max(1 / 120, (now - last) / 1000));
     last = now;
     time += dt;
 
-    const current = getPhysics();
-    stepSimulation(sim, dt, current, time);
+    stepSimulation(sim, dt, LANYARD_PHYSICS, time);
 
     const body = sim.body;
     if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
@@ -1422,13 +1457,13 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     }
 
     render();
-    const resting = sim.calm > 0.65 && !sim.grab && current.breeze === 0;
+    const resting = sim.calm > 0.65 && !sim.grab && LANYARD_PHYSICS.breeze === 0;
     if (visible && !document.hidden && !resting) {
       raf = requestAnimationFrame(tick);
     }
   };
 
-  // Load actual portrait photo `tiyoy.jpeg` asynchronously + await web fonts
+  // Load actual portrait photo `tiyoy.jpeg` asynchronously + await web fonts, then paint & upload front card ONCE
   const loadFrontPortrait = async () => {
     try {
       await document.fonts.ready;
@@ -1448,35 +1483,45 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
     if (!alive) return;
 
-    const upgradedFront = new THREE.CanvasTexture(paintFrontCard(name, role, location, avatarImg));
-    upgradedFront.colorSpace = THREE.SRGBColorSpace;
-    upgradedFront.anisotropy = anisotropy;
-    frontMaterial.map = upgradedFront;
+    frontTexture = new CanvasTexture(paintFrontCard(name, role, location, avatarImg));
+    frontTexture.colorSpace = SRGBColorSpace;
+    frontTexture.anisotropy = anisotropy;
+    frontMaterial.map = frontTexture;
     frontMaterial.needsUpdate = true;
-    frontTexture.dispose();
-    frontTexture = upgradedFront;
+    textureReady = true;
 
     render();
     onReady?.();
     start();
   };
 
-  // Raycasting, Drag & Click-to-Flip
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
+  // Raycasting, Drag & Click-to-Flip (cached rect + rAF-throttled hover raycast on lightweight face meshes)
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  const faceTargets = [frontMesh, backMesh];
+  const fullTargets = [frontMesh, backMesh, bodyMesh];
 
-  const toPointer = (event: { clientX: number; clientY: number }) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer.set(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1
-    );
-    raycaster.setFromCamera(pointer, camera);
+  const getCanvasRect = () => {
+    if (!canvasRect) {
+      canvasRect = canvas.getBoundingClientRect();
+    }
+    return canvasRect;
   };
 
-  const pickCard = () => {
+  const toPointer = (clientX: number, clientY: number) => {
+    const rect = getCanvasRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(pointer, camera);
+    return true;
+  };
+
+  const pickCard = (includeBodyEdge: boolean) => {
     cardGroup.updateMatrixWorld();
-    const hits = raycaster.intersectObjects([bodyMesh, frontMesh, backMesh], false);
+    const hits = raycaster.intersectObjects(includeBodyEdge ? fullTargets : faceTargets, false);
     return hits[0] || null;
   };
 
@@ -1484,7 +1529,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     if (canvas.style.cursor !== value) canvas.style.cursor = value;
   };
 
-  const flipCard = (hitPoint?: THREE.Vector3) => {
+  const flipCard = (hitPoint?: Vector3) => {
     const body = sim.body;
     const up = scratch.a.set(0, 1, 0).applyQuaternion(body.quaternion);
     let direction = sim.turn > 0 ? -1 : 1;
@@ -1494,10 +1539,10 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     }
     sim.turn = sim.turn === 0 ? Math.PI * direction : 0;
     if (reducedMotion) {
-      body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), sim.turn);
+      body.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), sim.turn);
       sim.twist = sim.turn;
       sim.twistRaw = sim.turn;
-      render();
+      if (textureReady) render();
     } else {
       body.angular.addScaledVector(up, FLIP_SPIN * direction);
       start();
@@ -1505,9 +1550,10 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button > 0) return;
-    toPointer(event);
-    const hit = pickCard();
+    if (event.button > 0 || !textureReady) return;
+    canvasRect = canvas.getBoundingClientRect();
+    if (!toPointer(event.clientX, event.clientY)) return;
+    const hit = pickCard(true);
     if (!hit) return;
 
     sim.grab = {
@@ -1527,9 +1573,18 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     start();
   };
 
+  const runHoverHitTest = () => {
+    hoverRaf = 0;
+    if (!alive || !visible || !textureReady || sim.grab) return;
+    if (!toPointer(pendingHoverX, pendingHoverY)) return;
+    hovering = !!pickCard(false);
+    setCursor(hovering ? 'grab' : '');
+  };
+
   const onPointerMove = (event: PointerEvent) => {
-    toPointer(event);
+    if (!visible || !textureReady) return;
     if (sim.grab) {
+      if (!toPointer(event.clientX, event.clientY)) return;
       if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) {
         press = null;
       }
@@ -1538,8 +1593,22 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       return;
     }
     if (event.pointerType === 'touch') return;
-    hovering = !!pickCard();
-    setCursor(hovering ? 'grab' : '');
+    pendingHoverX = event.clientX;
+    pendingHoverY = event.clientY;
+    if (!hoverRaf) {
+      hoverRaf = requestAnimationFrame(runHoverHitTest);
+    }
+  };
+
+  const onPointerLeave = () => {
+    if (hoverRaf) {
+      cancelAnimationFrame(hoverRaf);
+      hoverRaf = 0;
+    }
+    if (!sim.grab) {
+      hovering = false;
+      setCursor('');
+    }
   };
 
   const onPointerUp = (event: PointerEvent) => {
@@ -1555,31 +1624,43 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   };
 
   const onTouchStart = (event: TouchEvent) => {
-    if (event.touches.length !== 1) return;
-    toPointer(event.touches[0]);
-    if (pickCard()) event.preventDefault();
+    if (event.touches.length !== 1 || !textureReady) return;
+    canvasRect = canvas.getBoundingClientRect();
+    if (!toPointer(event.touches[0].clientX, event.touches[0].clientY)) return;
+    if (pickCard(true)) event.preventDefault();
   };
 
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointermove', onPointerMove, { passive: true });
+  canvas.addEventListener('pointerleave', onPointerLeave, { passive: true });
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('lostpointercapture', onPointerUp);
   canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 
-  // ResizeObserver (UI/UX Pro Max — DPR capped at 1.5 for crisp visuals at ~44% lower GPU cost)
+  // ResizeObserver (UI/UX Pro Max — DPR capped at 1.5, deduplicated to prevent double startup render)
   const resize = () => {
-    view.width = Math.max(1, container.clientWidth);
-    view.height = Math.max(1, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const nextW = Math.max(1, container.clientWidth);
+    const nextH = Math.max(1, container.clientHeight);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvasRect = null;
+    if (placed && nextW === view.width && nextH === view.height && nextDpr === lastDpr) {
+      return;
+    }
+    view.width = nextW;
+    view.height = nextH;
+    lastDpr = nextDpr;
+    renderer.setPixelRatio(nextDpr);
     renderer.setSize(view.width, view.height, false);
     frameView();
     if (!placed) {
       placeHanging(sim, layout, !reducedMotion);
       placed = true;
     }
-    render();
-    start();
+    if (textureReady) {
+      render();
+      start();
+    }
   };
 
   const resizeObserver = new ResizeObserver(resize);
@@ -1588,10 +1669,11 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const intersectionObserver = new IntersectionObserver(
     ([entry]) => {
       visible = entry?.isIntersecting ?? true;
+      canvasRect = null;
       if (!visible && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-      } else if (visible && !scrolling && sim.calm < 0.65) {
+      } else if (visible && !scrolling && textureReady && sim.calm < 0.65) {
         start();
       }
     },
@@ -1601,7 +1683,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
   // Immediately yield GPU to browser scroll compositor while user is actively scrolling
   const onWindowScroll = () => {
-    if (sim.grab) return;
+    canvasRect = null;
+    if (sim.grab || !visible || (!raf && sim.calm >= 0.65)) return;
     scrolling = true;
     if (raf) {
       cancelAnimationFrame(raf);
@@ -1611,8 +1694,9 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       window.clearTimeout(scrollResumeTimer);
     }
     scrollResumeTimer = window.setTimeout(() => {
+      scrollResumeTimer = null;
       scrolling = false;
-      if (visible && !document.hidden && sim.calm < 0.65) {
+      if (visible && !document.hidden && textureReady && sim.calm < 0.65) {
         last = performance.now();
         raf = requestAnimationFrame(tick);
       }
@@ -1624,7 +1708,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     if (document.hidden && raf) {
       cancelAnimationFrame(raf);
       raf = 0;
-    } else if (!document.hidden && visible && !scrolling && sim.calm < 0.65) {
+    } else if (!document.hidden && visible && !scrolling && textureReady && sim.calm < 0.65) {
       start();
     }
   };
@@ -1640,12 +1724,13 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     reset() {
       sim.grab = null;
       placeHanging(sim, layout, false);
-      render();
+      if (textureReady) render();
       start();
     },
     dispose() {
       alive = false;
       cancelAnimationFrame(raf);
+      if (hoverRaf) cancelAnimationFrame(hoverRaf);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -1655,6 +1740,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
@@ -1675,7 +1761,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       metalMaterial.dispose();
       bandMaterial.dispose();
 
-      frontTexture.dispose();
+      frontTexture?.dispose();
       backTexture.dispose();
       strapTexture.dispose();
       grain.dispose();

@@ -4,10 +4,21 @@ import GitHubIcon from './icons/GitHubIcon.astro';
 import { NAV_ITEMS, PROFILE } from '../data/profile';
 ---
 
+<!-- Lightweight tap-outside scrim for mobile overlay menu (no full-screen blur to keep mobile GPU at 60fps) -->
+<div
+  id="mobile-nav-scrim"
+  hidden
+  data-open="false"
+  aria-hidden="true"
+  class="mobile-nav-scrim fixed inset-0 z-40 lg:hidden"
+></div>
+
 <header class="sticky top-3 sm:top-4 z-50 px-4 sm:px-6">
-  <div class="mx-auto max-w-6xl">
+  <div class="relative mx-auto max-w-6xl">
     <nav
+      id="site-navbar"
       aria-label="Navigasi utama"
+      data-scrolled="false"
       class="liquid-glass-nav flex items-center justify-between gap-3 rounded-full px-3.5 py-2 sm:px-5"
     >
       <!-- Brand Wordmark -->
@@ -39,7 +50,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
                   'nav-link inline-flex min-h-[40px] items-center rounded-full px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer',
                   idx === 0
                     ? 'bg-sapphire-tint text-sapphire-ink border border-sapphire-border'
-                    : 'text-ink-secondary border border-transparent hover:text-ink hover:bg-canvas-subtle',
+                    : 'text-ink-secondary border border-transparent hover:text-ink hover:bg-black/5 dark:hover:bg-white/10',
                 ]}
               >
                 {item.label}
@@ -55,7 +66,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
           href={PROFILE.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent text-ink-secondary hover:border-border hover:bg-canvas-subtle hover:text-sapphire-ink transition-colors"
+          class="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent text-ink-secondary hover:border-sapphire-border hover:bg-black/5 dark:hover:bg-white/10 hover:text-sapphire-ink transition-colors"
           aria-label={`Kunjungi profil GitHub ${PROFILE.name}`}
           title={`GitHub @${PROFILE.githubUsername}`}
         >
@@ -65,7 +76,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
         <button
           id="theme-toggle-btn"
           type="button"
-          class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface/70 text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
+          class="nav-glass-control inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:text-sapphire-ink transition-colors cursor-pointer"
           aria-label="Ubah tema warna ke mode gelap"
           aria-pressed="false"
         >
@@ -76,7 +87,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
         <button
           id="mobile-menu-btn"
           type="button"
-          class="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-full border border-border bg-surface/70 text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors cursor-pointer"
+          class="nav-glass-control inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-full text-ink hover:text-sapphire-ink transition-colors cursor-pointer"
           aria-label="Buka menu navigasi"
           aria-expanded="false"
           aria-controls="mobile-nav-drawer"
@@ -87,11 +98,12 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       </div>
     </nav>
 
-    <!-- Mobile Liquid Glass Slide Drawer -->
+    <!-- Mobile Frosted Glass Overlay Dropdown (Absolute: zero page layout shift) -->
     <div
       id="mobile-nav-drawer"
       hidden
-      class="liquid-glass-nav mt-2.5 rounded-3xl p-4 lg:hidden"
+      data-open="false"
+      class="liquid-glass-menu mobile-nav-drawer absolute left-0 right-0 top-full mt-2.5 rounded-3xl p-4 lg:hidden"
       role="region"
       aria-label="Menu navigasi seluler"
     >
@@ -107,7 +119,7 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
                   'mobile-nav-link flex min-h-[48px] items-center rounded-2xl px-4 py-3 text-base font-medium transition-colors',
                   idx === 0
                     ? 'bg-sapphire-tint text-sapphire-ink border border-sapphire-border'
-                    : 'text-ink border border-transparent hover:bg-canvas-subtle',
+                    : 'text-ink border border-transparent hover:bg-black/5 dark:hover:bg-white/10',
                 ]}
               >
                 <span>{item.label}</span>
@@ -117,12 +129,12 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
         }
       </ul>
 
-      <div class="mt-3 pt-3 border-t border-border flex items-center justify-between gap-2">
+      <div class="mt-3 pt-3 border-t border-black/10 dark:border-white/12 flex items-center justify-between gap-2">
         <a
           href={PROFILE.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl border border-border bg-surface/70 px-4 text-sm font-semibold text-ink hover:border-sapphire-border hover:text-sapphire-ink transition-colors"
+          class="nav-glass-control inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-ink hover:text-sapphire-ink transition-colors"
         >
           <GitHubIcon class="h-4 w-4" />
           <span>GitHub @{PROFILE.githubUsername}</span>
@@ -134,11 +146,16 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
 </header>
 
 <script>
+  const siteNavbar = document.getElementById('site-navbar');
   const themeBtn = document.getElementById('theme-toggle-btn');
   const mobileBtn = document.getElementById('mobile-menu-btn');
   const mobileDrawer = document.getElementById('mobile-nav-drawer');
+  const mobileScrim = document.getElementById('mobile-nav-scrim');
   const iconOpen = document.getElementById('icon-menu-open');
   const iconClose = document.getElementById('icon-menu-close');
+
+  const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktopBpMq = window.matchMedia('(min-width: 1024px)');
 
   function syncThemeAria() {
     if (!themeBtn) return;
@@ -162,24 +179,73 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
     syncThemeAria();
   });
 
+  // Mobile Frosted Overlay Drawer (GPU opacity + transform only, hidden when closed = 0 idle GPU cost)
+  let drawerOpen = false;
+  let drawerOpenRaf = 0;
+  let drawerCloseTimer: number | null = null;
+
+  function cancelDrawerTimers() {
+    if (drawerOpenRaf) {
+      cancelAnimationFrame(drawerOpenRaf);
+      drawerOpenRaf = 0;
+    }
+    if (drawerCloseTimer !== null) {
+      window.clearTimeout(drawerCloseTimer);
+      drawerCloseTimer = null;
+    }
+  }
+
   function setDrawerOpen(open: boolean) {
-    if (!mobileBtn || !mobileDrawer) return;
+    if (!mobileBtn || !mobileDrawer || open === drawerOpen) return;
+    drawerOpen = open;
+    cancelDrawerTimers();
+
     mobileBtn.setAttribute('aria-expanded', String(open));
     mobileBtn.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+    iconOpen?.classList.toggle('hidden', open);
+    iconClose?.classList.toggle('hidden', !open);
+
     if (open) {
       mobileDrawer.removeAttribute('hidden');
-      iconOpen?.classList.add('hidden');
-      iconClose?.classList.remove('hidden');
+      mobileScrim?.removeAttribute('hidden');
+
+      if (reducedMotionMq.matches) {
+        mobileDrawer.dataset.open = 'true';
+        if (mobileScrim) mobileScrim.dataset.open = 'true';
+      } else {
+        drawerOpenRaf = requestAnimationFrame(() => {
+          drawerOpenRaf = requestAnimationFrame(() => {
+            drawerOpenRaf = 0;
+            if (!drawerOpen) return;
+            mobileDrawer.dataset.open = 'true';
+            if (mobileScrim) mobileScrim.dataset.open = 'true';
+          });
+        });
+      }
     } else {
-      mobileDrawer.setAttribute('hidden', 'true');
-      iconOpen?.classList.remove('hidden');
-      iconClose?.classList.add('hidden');
+      mobileDrawer.dataset.open = 'false';
+      if (mobileScrim) mobileScrim.dataset.open = 'false';
+
+      if (reducedMotionMq.matches) {
+        mobileDrawer.setAttribute('hidden', 'true');
+        mobileScrim?.setAttribute('hidden', 'true');
+      } else {
+        drawerCloseTimer = window.setTimeout(() => {
+          drawerCloseTimer = null;
+          if (drawerOpen) return;
+          mobileDrawer.setAttribute('hidden', 'true');
+          mobileScrim?.setAttribute('hidden', 'true');
+        }, 210);
+      }
     }
   }
 
   mobileBtn?.addEventListener('click', () => {
-    const isOpen = mobileBtn.getAttribute('aria-expanded') === 'true';
-    setDrawerOpen(!isOpen);
+    setDrawerOpen(!drawerOpen);
+  });
+
+  mobileScrim?.addEventListener('click', () => {
+    setDrawerOpen(false);
   });
 
   document.querySelectorAll('.mobile-nav-link').forEach((link) => {
@@ -187,14 +253,21 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && mobileBtn?.getAttribute('aria-expanded') === 'true') {
+    if (e.key === 'Escape' && drawerOpen) {
       setDrawerOpen(false);
-      mobileBtn.focus();
+      mobileBtn?.focus();
     }
   });
 
-  // Active Section Scroll-Spy (akurat untuk segala tinggi section, termasuk Portfolio tinggi & klik navigasi)
+  desktopBpMq.addEventListener('change', (e) => {
+    if (e.matches && drawerOpen) {
+      setDrawerOpen(false);
+    }
+  });
+
+  // Zero-Reflow Active Section Scroll-Spy (caches section offsets; 0 layout reads during scroll)
   const headerEl = document.querySelector<HTMLElement>('header');
+  const mainEl = document.getElementById('konten-utama');
   const desktopLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
   const mobileLinks = Array.from(
     document.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-link]')
@@ -210,7 +283,34 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
   let currentActiveId = sections[0]?.id ?? 'beranda';
   let lockedNavId: string | null = null;
   let lockTimer: number | null = null;
-  let rafId = 0;
+  let scrollRafId = 0;
+  let measureRafId = 0;
+  let isNavScrolled = false;
+
+  let cachedMaxScroll = 0;
+  let cachedActivationLine = 140;
+  let cachedSectionTops: Array<{ id: string; top: number }> = [];
+
+  function measureLayout() {
+    measureRafId = 0;
+    const scrollY = window.scrollY;
+    const viewportH = window.innerHeight;
+    cachedMaxScroll = Math.max(0, document.documentElement.scrollHeight - viewportH);
+    const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 84;
+    cachedActivationLine = Math.max(headerBottom + 48, Math.min(viewportH * 0.28, 220));
+    cachedSectionTops = sections.map((sec) => ({
+      id: sec.id,
+      top: sec.getBoundingClientRect().top + scrollY,
+    }));
+  }
+
+  function scheduleLayoutMeasure() {
+    if (measureRafId) return;
+    measureRafId = requestAnimationFrame(() => {
+      measureLayout();
+      syncActiveNavFromScroll();
+    });
+  }
 
   function setActiveNav(activeId: string) {
     if (!activeId || activeId === currentActiveId) return;
@@ -224,7 +324,8 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       link.classList.toggle('text-ink-secondary', !isActive);
       link.classList.toggle('border-transparent', !isActive);
       link.classList.toggle('hover:text-ink', !isActive);
-      link.classList.toggle('hover:bg-canvas-subtle', !isActive);
+      link.classList.toggle('hover:bg-black/5', !isActive);
+      link.classList.toggle('dark:hover:bg-white/10', !isActive);
       if (isActive) {
         link.setAttribute('aria-current', 'location');
       } else {
@@ -239,7 +340,8 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       link.classList.toggle('border-sapphire-border', isActive);
       link.classList.toggle('text-ink', !isActive);
       link.classList.toggle('border-transparent', !isActive);
-      link.classList.toggle('hover:bg-canvas-subtle', !isActive);
+      link.classList.toggle('hover:bg-black/5', !isActive);
+      link.classList.toggle('dark:hover:bg-white/10', !isActive);
       if (isActive) {
         link.setAttribute('aria-current', 'location');
       } else {
@@ -256,25 +358,22 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
     }
   }
 
-  function computeActiveSectionId(): string {
-    if (sections.length === 0) return currentActiveId;
+  function computeActiveSectionId(scrollY: number): string {
+    if (cachedSectionTops.length === 0) return currentActiveId;
 
-    if (window.scrollY <= 16) {
-      return sections[0].id;
+    if (scrollY <= 16) {
+      return cachedSectionTops[0].id;
     }
 
-    const maxScrollBottom = document.documentElement.scrollHeight - window.innerHeight;
-    if (maxScrollBottom > 0 && window.scrollY >= maxScrollBottom - 24) {
-      return sections[sections.length - 1].id;
+    if (cachedMaxScroll > 0 && scrollY >= cachedMaxScroll - 24) {
+      return cachedSectionTops[cachedSectionTops.length - 1].id;
     }
 
-    const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 84;
-    const activationLine = Math.max(headerBottom + 48, Math.min(window.innerHeight * 0.28, 220));
-
-    let matchedId = sections[0].id;
-    for (const sec of sections) {
-      if (sec.getBoundingClientRect().top <= activationLine) {
-        matchedId = sec.id;
+    const probeY = scrollY + cachedActivationLine;
+    let matchedId = cachedSectionTops[0].id;
+    for (let i = 0; i < cachedSectionTops.length; i++) {
+      if (cachedSectionTops[i].top <= probeY) {
+        matchedId = cachedSectionTops[i].id;
       } else {
         break;
       }
@@ -283,23 +382,35 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
   }
 
   function syncActiveNavFromScroll() {
-    rafId = 0;
+    scrollRafId = 0;
+    const scrollY = window.scrollY;
+
+    const nextScrolled = scrollY > 12;
+    if (nextScrolled !== isNavScrolled) {
+      isNavScrolled = nextScrolled;
+      if (siteNavbar) {
+        siteNavbar.dataset.scrolled = nextScrolled ? 'true' : 'false';
+      }
+    }
+
     if (lockedNavId) {
-      if (computeActiveSectionId() === lockedNavId) {
+      if (computeActiveSectionId(scrollY) === lockedNavId) {
         clearClickLock();
       } else {
         return;
       }
     }
-    setActiveNav(computeActiveSectionId());
+    setActiveNav(computeActiveSectionId(scrollY));
   }
 
   function scheduleNavSync() {
-    if (rafId) return;
-    rafId = window.requestAnimationFrame(syncActiveNavFromScroll);
+    if (scrollRafId) return;
+    scrollRafId = window.requestAnimationFrame(syncActiveNavFromScroll);
   }
 
   if (sections.length > 0) {
+    measureLayout();
+
     allHashNavLinks.forEach((link) => {
       link.addEventListener('click', () => {
         const href = link.getAttribute('href') ?? '';
@@ -331,7 +442,8 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
       scheduleNavSync();
     });
     window.addEventListener('scroll', scheduleNavSync, { passive: true });
-    window.addEventListener('resize', scheduleNavSync, { passive: true });
+    window.addEventListener('resize', scheduleLayoutMeasure, { passive: true });
+    window.addEventListener('cm:layout-changed', scheduleLayoutMeasure);
     window.addEventListener('hashchange', () => {
       const hashId = window.location.hash.slice(1);
       if (hashId && navIds.has(hashId)) {
@@ -340,7 +452,12 @@ import { NAV_ITEMS, PROFILE } from '../data/profile';
         scheduleNavSync();
       }
     });
-    window.addEventListener('load', scheduleNavSync, { once: true });
+    window.addEventListener('load', scheduleLayoutMeasure, { once: true });
+
+    if ('ResizeObserver' in window && mainEl) {
+      const layoutObserver = new ResizeObserver(scheduleLayoutMeasure);
+      layoutObserver.observe(mainEl);
+    }
 
     const initialHash = window.location.hash.slice(1);
     if (initialHash && navIds.has(initialHash)) {

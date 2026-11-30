@@ -450,7 +450,8 @@ const filterOptions = [
       searchClearBtn.toggleAttribute('hidden', query.length === 0);
     }
 
-    window.dispatchEvent(new CustomEvent('cm:refresh-reveals'));
+    window.dispatchEvent(new CustomEvent('cm:refresh-reveals', { detail: { scope: '#portfolio-grid' } }));
+    window.dispatchEvent(new CustomEvent('cm:layout-changed'));
   }
 
   function updateFilterButtons() {
@@ -474,12 +475,27 @@ const filterOptions = [
     });
   });
 
+  let searchDebounceTimer: number | null = null;
+
   searchInput?.addEventListener('input', () => {
     searchQuery = searchInput.value;
-    applyFilter();
+    if (searchClearBtn) {
+      searchClearBtn.toggleAttribute('hidden', searchQuery.trim().length === 0);
+    }
+    if (searchDebounceTimer !== null) {
+      window.clearTimeout(searchDebounceTimer);
+    }
+    searchDebounceTimer = window.setTimeout(() => {
+      searchDebounceTimer = null;
+      applyFilter();
+    }, 120);
   });
 
   searchClearBtn?.addEventListener('click', () => {
+    if (searchDebounceTimer !== null) {
+      window.clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
     searchQuery = '';
     if (searchInput) {
       searchInput.value = '';
@@ -489,6 +505,10 @@ const filterOptions = [
   });
 
   resetBtn?.addEventListener('click', () => {
+    if (searchDebounceTimer !== null) {
+      window.clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
     activeFilter = 'all';
     searchQuery = '';
     if (searchInput) searchInput.value = '';
@@ -539,35 +559,46 @@ const filterOptions = [
     const nextFp = buildProjectsFingerprint(result.projects);
 
     if (currentFp !== nextFp) {
-      const frag = document.createDocumentFragment();
-      const newCards: HTMLElement[] = [];
+      const applySyncedDom = () => {
+        const frag = document.createDocumentFragment();
+        const newCards: HTMLElement[] = [];
 
-      result.projects.forEach((project, idx) => {
-        const el = createProjectCardElement(project, idx, githubUsername);
-        newCards.push(el);
-        frag.appendChild(el);
-      });
+        result.projects.forEach((project, idx) => {
+          const el = createProjectCardElement(project, idx, githubUsername);
+          newCards.push(el);
+          frag.appendChild(el);
+        });
 
-      grid.replaceChildren(frag);
-      cards = newCards;
+        grid.replaceChildren(frag);
+        cards = newCards;
 
-      // Update live counts across Portfolio & Hero
-      const nextPinnedCount = result.projects.filter((p) => p.pinned).length;
-      if (totalReposEl) totalReposEl.textContent = String(result.totalPublicRepos);
-      if (originalCountEl) originalCountEl.textContent = String(result.projects.length);
-      if (heroRepoCountEl) heroRepoCountEl.textContent = String(result.totalPublicRepos);
-      if (heroLiveCountEl) heroLiveCountEl.textContent = `${result.liveDemoCount}+`;
-      if (pinnedFilterBtn) {
-        pinnedFilterBtn.textContent = `Pinned (${nextPinnedCount})`;
-        pinnedFilterBtn.classList.toggle('hidden', nextPinnedCount === 0);
-        if (nextPinnedCount === 0 && activeFilter === 'pinned') {
-          activeFilter = 'all';
-          updateFilterButtons();
+        // Update live counts across Portfolio & Hero
+        const nextPinnedCount = result.projects.filter((p) => p.pinned).length;
+        if (totalReposEl) totalReposEl.textContent = String(result.totalPublicRepos);
+        if (originalCountEl) originalCountEl.textContent = String(result.projects.length);
+        if (heroRepoCountEl) heroRepoCountEl.textContent = String(result.totalPublicRepos);
+        if (heroLiveCountEl) heroLiveCountEl.textContent = `${result.liveDemoCount}+`;
+        if (pinnedFilterBtn) {
+          pinnedFilterBtn.textContent = `Pinned (${nextPinnedCount})`;
+          pinnedFilterBtn.classList.toggle('hidden', nextPinnedCount === 0);
+          if (nextPinnedCount === 0 && activeFilter === 'pinned') {
+            activeFilter = 'all';
+            updateFilterButtons();
+          }
         }
-      }
-      if (liveFilterBtn) liveFilterBtn.textContent = `Live Demo (${result.liveDemoCount})`;
+        if (liveFilterBtn) liveFilterBtn.textContent = `Live Demo (${result.liveDemoCount})`;
 
-      applyFilter();
+        applyFilter();
+      };
+
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (!forceRefresh && typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(applySyncedDom, { timeout: 600 });
+      } else {
+        applySyncedDom();
+      }
     }
 
     if (syncLabel) {

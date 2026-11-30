@@ -24,6 +24,18 @@
   --token-glass-shadow: rgba(11, 18, 32, 0.11);
   --token-glass-shadow-sm: rgba(11, 18, 32, 0.05);
 
+  /* Frosted Navigation & Menu Glass (iOS / X.com Translucent Blur, Strict Zero-Gradient) */
+  --token-nav-glass: rgba(255, 255, 255, 0.66);
+  --token-nav-glass-scrolled: rgba(255, 255, 255, 0.72);
+  --token-menu-glass: rgba(255, 255, 255, 0.76);
+  --token-nav-border: rgba(255, 255, 255, 0.72);
+  --token-nav-ring: rgba(15, 23, 42, 0.08);
+  --token-nav-highlight: rgba(255, 255, 255, 0.94);
+  --token-nav-shadow: rgba(11, 18, 32, 0.12);
+  --token-nav-control-bg: rgba(255, 255, 255, 0.48);
+  --token-nav-control-hover: rgba(15, 82, 186, 0.09);
+  --token-menu-scrim: rgba(11, 18, 32, 0.16);
+
   /* Structural Borders */
   --token-border: #d7e0ec;
   --token-border-strong: #b8c7dc;
@@ -64,6 +76,18 @@
   --token-glass-underlight: rgba(0, 0, 0, 0.42);
   --token-glass-shadow: rgba(0, 0, 0, 0.48);
   --token-glass-shadow-sm: rgba(0, 0, 0, 0.26);
+
+  /* Frosted Navigation & Menu Glass (Dark Mode — iOS / X.com Translucent Blur) */
+  --token-nav-glass: rgba(11, 18, 32, 0.60);
+  --token-nav-glass-scrolled: rgba(11, 18, 32, 0.72);
+  --token-menu-glass: rgba(11, 18, 32, 0.78);
+  --token-nav-border: rgba(255, 255, 255, 0.14);
+  --token-nav-ring: rgba(0, 0, 0, 0.45);
+  --token-nav-highlight: rgba(255, 255, 255, 0.16);
+  --token-nav-shadow: rgba(0, 0, 0, 0.46);
+  --token-nav-control-bg: rgba(255, 255, 255, 0.07);
+  --token-nav-control-hover: rgba(255, 255, 255, 0.13);
+  --token-menu-scrim: rgba(2, 6, 23, 0.48);
 
   --token-border: #1e293b;
   --token-border-strong: #334155;
@@ -146,13 +170,15 @@ body {
   background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAJ0lEQVR4nGNgGAiQMPuTGggPXwtHwSgYBaNgFIyCUTAKRsEoGGkAANkiCE3OYwQtAAAAAElFTkSuQmCC");
 }
 
-h1, h2 {
+h1,
+h2 {
   font-family: var(--font-display);
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
-h3, h4 {
+h3,
+h4 {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
@@ -170,10 +196,11 @@ h3, h4 {
 
 /* ==========================================================================
    Liquid Glass Optical Surfaces (Zero Gradient + Zero Scroll-Lag Architecture)
-   - Lightweight blur(8px) strictly on sticky navigation chrome (.liquid-glass-nav)
-     promoted to its own GPU compositor layer.
+   - True iOS / X.com translucent frosted blur(16px) saturate(180%) strictly on
+     sticky navigation bar (.liquid-glass-nav) and floating hamburger menu
+     (.liquid-glass-menu) for crisp depth without starving mobile GPUs.
    - Cards & pills (.liquid-glass, .liquid-glass-strong, .liquid-glass-subtle)
-     use crisp glazed specular surfaces with minimal shadow raster cost.
+     use glazed specular surfaces with layout/style containment for 60fps scroll.
    ========================================================================== */
 
 .liquid-glass {
@@ -182,18 +209,73 @@ h3, h4 {
   box-shadow:
     inset 0 1px 0 0 var(--token-glass-highlight),
     0 6px 18px -12px var(--token-glass-shadow);
+  contain: layout style;
 }
 
 .liquid-glass-nav {
-  background-color: var(--token-glass-strong);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--token-border);
+  background-color: var(--token-nav-glass);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--token-nav-border);
   box-shadow:
-    inset 0 1px 0 0 var(--token-glass-highlight),
-    0 8px 20px -14px var(--token-glass-shadow);
-  transform: translateZ(0);
+    inset 0 1px 0 0 var(--token-nav-highlight),
+    0 0 0 1px var(--token-nav-ring),
+    0 10px 28px -14px var(--token-nav-shadow);
+  isolation: isolate;
   contain: layout style;
+  transition: background-color 180ms ease;
+}
+
+.liquid-glass-nav[data-scrolled="true"] {
+  background-color: var(--token-nav-glass-scrolled);
+}
+
+.liquid-glass-menu {
+  background-color: var(--token-menu-glass);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--token-nav-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-nav-highlight),
+    0 0 0 1px var(--token-nav-ring),
+    0 18px 42px -14px var(--token-nav-shadow);
+  isolation: isolate;
+  contain: layout style;
+}
+
+.nav-glass-control {
+  background-color: var(--token-nav-control-bg);
+  border: 1px solid var(--token-nav-ring);
+  box-shadow: inset 0 1px 0 0 var(--token-nav-highlight);
+}
+
+.nav-glass-control:hover {
+  background-color: var(--token-nav-control-hover);
+  border-color: var(--token-sapphire-border);
+}
+
+.mobile-nav-scrim {
+  background-color: var(--token-menu-scrim);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.mobile-nav-scrim[data-open="true"] {
+  opacity: 1;
+}
+
+.mobile-nav-drawer {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0) scale(0.985);
+  transform-origin: top center;
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-nav-drawer[data-open="true"] {
+  opacity: 1;
+  transform: none;
 }
 
 .liquid-glass-strong {
@@ -299,8 +381,16 @@ h3, h4 {
 
 /* Typing Caret Blink */
 @keyframes caret-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
+
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .typing-caret {
@@ -311,6 +401,10 @@ h3, h4 {
   vertical-align: -0.14em;
   background-color: var(--token-sapphire-ink);
   animation: caret-blink 900ms steps(1, end) infinite;
+}
+
+.typing-caret.is-paused {
+  animation-play-state: paused;
 }
 
 /* Subtle Section Entrance & Scroll Choreography (GPU transform + opacity ONLY) */
@@ -350,13 +444,18 @@ h3, h4 {
 
 .js-motion [data-reveal].is-revealed {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 
 /* Top Sapphire Reading Progress Bar (100% Compositor-Thread CSS Scroll Timeline on Chromium) */
 @keyframes scroll-progress-grow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }
 
 #scroll-progress-bar {
@@ -381,10 +480,13 @@ h3, h4 {
 
 /* Reduced Transparency Accessibility Fallback (UI/UX Pro Max Liquid Glass rule) */
 @media (prefers-reduced-transparency: reduce) {
+
   .liquid-glass,
   .liquid-glass-nav,
+  .liquid-glass-menu,
   .liquid-glass-strong,
   .liquid-glass-subtle,
+  .nav-glass-control,
   .btn-glass {
     background-color: var(--token-surface);
     backdrop-filter: none;
@@ -414,6 +516,9 @@ h3, h4 {
     transition: none !important;
   }
 
+  .liquid-glass-nav,
+  .mobile-nav-drawer,
+  .mobile-nav-scrim,
   .liquid-glass-interactive,
   .btn-sapphire,
   .btn-glass {
