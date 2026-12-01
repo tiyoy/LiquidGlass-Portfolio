@@ -28,8 +28,8 @@
   --token-nav-glass: rgba(255, 255, 255, 0.44);
   --token-nav-glass-scrolled: rgba(255, 255, 255, 0.54);
   --token-menu-glass: rgba(255, 255, 255, 0.56);
-  --token-nav-blur: blur(20px) saturate(200%) brightness(1.04);
-  --token-menu-blur: blur(24px) saturate(200%) brightness(1.04);
+  --token-nav-blur: blur(14px) saturate(190%) brightness(1.04);
+  --token-menu-blur: blur(18px) saturate(190%) brightness(1.04);
   --token-nav-border: rgba(255, 255, 255, 0.78);
   --token-nav-ring: rgba(15, 23, 42, 0.09);
   --token-nav-highlight: rgba(255, 255, 255, 0.96);
@@ -84,8 +84,8 @@
   --token-nav-glass: rgba(10, 16, 28, 0.46);
   --token-nav-glass-scrolled: rgba(10, 16, 28, 0.56);
   --token-menu-glass: rgba(10, 16, 28, 0.62);
-  --token-nav-blur: blur(20px) saturate(190%) brightness(1.08);
-  --token-menu-blur: blur(24px) saturate(190%) brightness(1.08);
+  --token-nav-blur: blur(14px) saturate(185%) brightness(1.08);
+  --token-menu-blur: blur(18px) saturate(185%) brightness(1.08);
   --token-nav-border: rgba(255, 255, 255, 0.18);
   --token-nav-ring: rgba(0, 0, 0, 0.50);
   --token-nav-highlight: rgba(255, 255, 255, 0.24);
@@ -163,6 +163,15 @@ body {
   color: var(--token-ink);
   overflow-x: clip;
   line-height: 1.6;
+}
+
+/* Skip off-screen layout & paint work for lower below-the-fold sections */
+#layanan,
+#testimoni,
+#kontak,
+footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 700px;
 }
 
 /* Crisp Architectural Dot Matrix (Tiny GPU-Cached 28x28 PNG Tile — Zero SVG Re-raster & Zero Gradients) */

@@ -153,9 +153,11 @@ const THICKNESS = 0.018;
 const BEVEL = 0.007;
 const JOINTS = 4;
 const NODE_WEIGHT = 1 / 0.05;
-const MAX_STEP = 1 / 120;
+const MAX_STEP_ACTIVE = 1 / 180;
+const MAX_STEP_IDLE = 1 / 120;
+const IDLE_FRAME_MS = 32; // ~30fps during calm idle sway (50% lower GPU cost, full 60fps when interacting)
 const ITERATIONS = 3;
-const SAMPLES = 32;
+const SAMPLES = 24;
 const FOV = 24;
 const STRAP_BASE_WIDTH = 0.36;
 const STRAP_WIDTH_MULT = 0.8;
@@ -992,13 +994,22 @@ const configureSimulation = (sim: Simulation, layout: CardLayout, length: number
   body.hang.set(0, layout.hangY, 0);
 };
 
-const stepSimulation = (sim: Simulation, dt: number, physics: Physics, time: number) => {
-  const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
+const stepSimulation = (
+  sim: Simulation,
+  dt: number,
+  physics: Physics,
+  time: number,
+  maxStep: number
+) => {
+  const steps = Math.max(1, Math.ceil(dt / maxStep - 1e-6));
   const h = dt / steps;
   const { nodes, previous, velocities, body } = sim;
+  // Gentle organic left-right pendulum breeze (no vertical bouncing force)
   const windX =
-    physics.breeze * (Math.sin(time * 0.53) * 0.7 + Math.sin(time * 1.31 + 1.7) * 0.3) * 3;
-  const windZ = physics.breeze * Math.sin(time * 0.37 + 0.6) * 2;
+    physics.breeze *
+    (Math.sin(time * 0.85) * 0.72 + Math.sin(time * 1.55 + 1.3) * 0.28) *
+    1.65;
+  const windZ = physics.breeze * Math.sin(time * 0.52 + 0.7) * 0.22;
   const grab = sim.grab;
   const pin = scratch.pin;
   const nodeDrag = Math.exp(-physics.nodeDrag * h);
@@ -1092,29 +1103,28 @@ const stepSimulation = (sim: Simulation, dt: number, physics: Physics, time: num
   if (grab) grab.from.copy(grab.target);
   let energy = body.velocity.lengthSq() + body.angular.lengthSq() * 0.3;
   for (let i = 1; i < JOINTS; i++) energy += velocities[i].lengthSq() * 0.05;
-  sim.calm = energy < 1.2e-3 ? sim.calm + dt : 0;
+  sim.calm = energy < 0.06 ? sim.calm + dt : 0;
 };
 
-// Precomputed static physics parameters (0 object allocations per animation frame)
+// Precomputed static physics parameters (critically damped fabric strap = 0 vertical bounce + subtle left-right idle sway)
 const LANYARD_PHYSICS: Physics = Object.freeze({
   gravity: 40,
-  hold: 40 * mix(2.2, 5.5, 0.5),
-  stiffness: 40 * 10 * JOINTS,
-  spring: 40 * mix(0.1, 0.4, 0.5) * JOINTS,
-  bandDamping: 40 * mix(0.3, 0.08, 0.5) * JOINTS,
-  linearDrag: 0.25 * Math.pow(16, 0.55),
-  angularDrag: 0.5 * Math.pow(12, 0.55),
-  air: 0.15,
-  broadside: 0.5,
-  spinAir: 0.03,
-  nodeDrag: 2.2,
-  nodeAir: 0.2,
+  hold: 185,
+  stiffness: 40 * 14 * JOINTS,
+  spring: 8 * JOINTS,
+  bandDamping: 68 * JOINTS,
+  linearDrag: 0.28 * Math.pow(16, 0.55),
+  angularDrag: 0.55 * Math.pow(12, 0.55),
+  air: 0.16,
+  broadside: 0.55,
+  spinAir: 0.035,
+  nodeDrag: 2.8,
+  nodeAir: 0.22,
   twist: 30,
-  twistDamping: 3.4,
+  twistDamping: 3.8,
   grip: 40,
-  gripDamping: 6,
-  // Zero idle breeze allows the WebGL rAF loop to sleep at 0% GPU once settled!
-  breeze: 0,
+  gripDamping: 6.5,
+  breeze: 0.45,
 });
 
 // ============================================================================
@@ -1145,6 +1155,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       canvas,
       antialias: true,
       alpha: true,
+      stencil: false,
       powerPreference: 'default',
     });
   } catch {
@@ -1283,6 +1294,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const mouth = new Vector3();
   const tuck = new Vector3();
   const curve = new CatmullRomCurve3(controls, false, 'centripetal');
+  curve.arcLengthDivisions = 40;
   const view = { width: 1, height: 1 };
 
   const points = Array.from({ length: SAMPLES }, () => new Vector3());
@@ -1436,6 +1448,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
   const start = () => {
     if (raf || !visible || !alive || scrolling || !textureReady) return;
+    if (reducedMotion && !sim.grab) return;
     sim.calm = 0;
     last = performance.now();
     raf = requestAnimationFrame(tick);
@@ -1444,11 +1457,27 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const tick = (now: number) => {
     raf = 0;
     if (!alive || scrolling) return;
-    const dt = Math.min(1 / 30, Math.max(1 / 120, (now - last) / 1000));
+
+    const elapsedMs = now - last;
+    const isIdleSway = !sim.grab && sim.calm > 0.45 && !reducedMotion;
+    if (isIdleSway && elapsedMs < IDLE_FRAME_MS) {
+      if (visible && !document.hidden) {
+        raf = requestAnimationFrame(tick);
+      }
+      return;
+    }
+
+    const dt = Math.min(1 / 24, Math.max(1 / 180, elapsedMs / 1000));
     last = now;
     time += dt;
 
-    stepSimulation(sim, dt, LANYARD_PHYSICS, time);
+    stepSimulation(
+      sim,
+      dt,
+      LANYARD_PHYSICS,
+      time,
+      isIdleSway ? MAX_STEP_IDLE : MAX_STEP_ACTIVE
+    );
 
     const body = sim.body;
     if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
@@ -1457,8 +1486,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     }
 
     render();
-    const resting = sim.calm > 0.65 && !sim.grab && LANYARD_PHYSICS.breeze === 0;
-    if (visible && !document.hidden && !resting) {
+    const shouldContinue = !reducedMotion || Boolean(sim.grab) || sim.calm <= 0.45;
+    if (visible && !document.hidden && shouldContinue) {
       raf = requestAnimationFrame(tick);
     }
   };
@@ -1638,11 +1667,12 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   canvas.addEventListener('lostpointercapture', onPointerUp);
   canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 
-  // ResizeObserver (UI/UX Pro Max — DPR capped at 1.5, deduplicated to prevent double startup render)
+  // ResizeObserver (UI/UX Pro Max — DPR capped at 1.5 desktop / 1.25 mobile, zero size change)
   const resize = () => {
     const nextW = Math.max(1, container.clientWidth);
     const nextH = Math.max(1, container.clientHeight);
-    const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const maxDpr = window.innerWidth < 768 ? 1.25 : 1.5;
+    const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     canvasRect = null;
     if (placed && nextW === view.width && nextH === view.height && nextDpr === lastDpr) {
       return;
@@ -1666,6 +1696,13 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
 
+  const resumeIfActive = () => {
+    if (!visible || document.hidden || scrolling || !textureReady || raf) return;
+    if (reducedMotion && !sim.grab) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+
   const intersectionObserver = new IntersectionObserver(
     ([entry]) => {
       visible = entry?.isIntersecting ?? true;
@@ -1673,8 +1710,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       if (!visible && raf) {
         cancelAnimationFrame(raf);
         raf = 0;
-      } else if (visible && !scrolling && textureReady && sim.calm < 0.65) {
-        start();
+      } else if (visible) {
+        resumeIfActive();
       }
     },
     { threshold: 0.08 }
@@ -1684,7 +1721,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   // Immediately yield GPU to browser scroll compositor while user is actively scrolling
   const onWindowScroll = () => {
     canvasRect = null;
-    if (sim.grab || !visible || (!raf && sim.calm >= 0.65)) return;
+    if (sim.grab || !visible || (reducedMotion && !raf)) return;
     scrolling = true;
     if (raf) {
       cancelAnimationFrame(raf);
@@ -1696,10 +1733,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     scrollResumeTimer = window.setTimeout(() => {
       scrollResumeTimer = null;
       scrolling = false;
-      if (visible && !document.hidden && textureReady && sim.calm < 0.65) {
-        last = performance.now();
-        raf = requestAnimationFrame(tick);
-      }
+      resumeIfActive();
     }, 150);
   };
   window.addEventListener('scroll', onWindowScroll, { passive: true });
@@ -1708,8 +1742,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     if (document.hidden && raf) {
       cancelAnimationFrame(raf);
       raf = 0;
-    } else if (!document.hidden && visible && !scrolling && textureReady && sim.calm < 0.65) {
-      start();
+    } else if (!document.hidden) {
+      resumeIfActive();
     }
   };
   document.addEventListener('visibilitychange', onVisibility);
