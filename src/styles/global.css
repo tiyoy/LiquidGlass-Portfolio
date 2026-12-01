@@ -25,16 +25,19 @@
   --token-glass-shadow-sm: rgba(11, 18, 32, 0.05);
 
   /* Frosted Navigation & Menu Glass (iOS / X.com Translucent Blur, Strict Zero-Gradient) */
-  --token-nav-glass: rgba(255, 255, 255, 0.66);
-  --token-nav-glass-scrolled: rgba(255, 255, 255, 0.72);
-  --token-menu-glass: rgba(255, 255, 255, 0.76);
-  --token-nav-border: rgba(255, 255, 255, 0.72);
-  --token-nav-ring: rgba(15, 23, 42, 0.08);
-  --token-nav-highlight: rgba(255, 255, 255, 0.94);
-  --token-nav-shadow: rgba(11, 18, 32, 0.12);
-  --token-nav-control-bg: rgba(255, 255, 255, 0.48);
+  --token-nav-glass: rgba(255, 255, 255, 0.44);
+  --token-nav-glass-scrolled: rgba(255, 255, 255, 0.54);
+  --token-menu-glass: rgba(255, 255, 255, 0.56);
+  --token-nav-blur: blur(20px) saturate(200%) brightness(1.04);
+  --token-menu-blur: blur(24px) saturate(200%) brightness(1.04);
+  --token-nav-border: rgba(255, 255, 255, 0.78);
+  --token-nav-ring: rgba(15, 23, 42, 0.09);
+  --token-nav-highlight: rgba(255, 255, 255, 0.96);
+  --token-nav-underlight: rgba(15, 23, 42, 0.06);
+  --token-nav-shadow: rgba(11, 18, 32, 0.14);
+  --token-nav-control-bg: rgba(255, 255, 255, 0.42);
   --token-nav-control-hover: rgba(15, 82, 186, 0.09);
-  --token-menu-scrim: rgba(11, 18, 32, 0.16);
+  --token-menu-scrim: rgba(11, 18, 32, 0.08);
 
   /* Structural Borders */
   --token-border: #d7e0ec;
@@ -78,16 +81,19 @@
   --token-glass-shadow-sm: rgba(0, 0, 0, 0.26);
 
   /* Frosted Navigation & Menu Glass (Dark Mode — iOS / X.com Translucent Blur) */
-  --token-nav-glass: rgba(11, 18, 32, 0.60);
-  --token-nav-glass-scrolled: rgba(11, 18, 32, 0.72);
-  --token-menu-glass: rgba(11, 18, 32, 0.78);
-  --token-nav-border: rgba(255, 255, 255, 0.14);
-  --token-nav-ring: rgba(0, 0, 0, 0.45);
-  --token-nav-highlight: rgba(255, 255, 255, 0.16);
-  --token-nav-shadow: rgba(0, 0, 0, 0.46);
-  --token-nav-control-bg: rgba(255, 255, 255, 0.07);
-  --token-nav-control-hover: rgba(255, 255, 255, 0.13);
-  --token-menu-scrim: rgba(2, 6, 23, 0.48);
+  --token-nav-glass: rgba(10, 16, 28, 0.46);
+  --token-nav-glass-scrolled: rgba(10, 16, 28, 0.56);
+  --token-menu-glass: rgba(10, 16, 28, 0.62);
+  --token-nav-blur: blur(20px) saturate(190%) brightness(1.08);
+  --token-menu-blur: blur(24px) saturate(190%) brightness(1.08);
+  --token-nav-border: rgba(255, 255, 255, 0.18);
+  --token-nav-ring: rgba(0, 0, 0, 0.50);
+  --token-nav-highlight: rgba(255, 255, 255, 0.24);
+  --token-nav-underlight: rgba(255, 255, 255, 0.05);
+  --token-nav-shadow: rgba(0, 0, 0, 0.52);
+  --token-nav-control-bg: rgba(255, 255, 255, 0.08);
+  --token-nav-control-hover: rgba(255, 255, 255, 0.14);
+  --token-menu-scrim: rgba(2, 6, 23, 0.34);
 
   --token-border: #1e293b;
   --token-border-strong: #334155;
@@ -214,13 +220,13 @@ h4 {
 
 .liquid-glass-nav {
   background-color: var(--token-nav-glass);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: var(--token-nav-blur);
   border: 1px solid var(--token-nav-border);
   box-shadow:
     inset 0 1px 0 0 var(--token-nav-highlight),
+    inset 0 -1px 0 0 var(--token-nav-underlight),
     0 0 0 1px var(--token-nav-ring),
-    0 10px 28px -14px var(--token-nav-shadow);
+    0 12px 32px -12px var(--token-nav-shadow);
   isolation: isolate;
   contain: layout style;
   transition: background-color 180ms ease;
@@ -232,15 +238,26 @@ h4 {
 
 .liquid-glass-menu {
   background-color: var(--token-menu-glass);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: var(--token-menu-blur);
   border: 1px solid var(--token-nav-border);
   box-shadow:
     inset 0 1px 0 0 var(--token-nav-highlight),
+    inset 0 -1px 0 0 var(--token-nav-underlight),
     0 0 0 1px var(--token-nav-ring),
-    0 18px 42px -14px var(--token-nav-shadow);
+    0 20px 46px -14px var(--token-nav-shadow);
   isolation: isolate;
   contain: layout style;
+}
+
+/* Safari / iOS fallback in a separate block so LightningCSS never strips standard backdrop-filter */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .liquid-glass-nav {
+    -webkit-backdrop-filter: var(--token-nav-blur);
+  }
+
+  .liquid-glass-menu {
+    -webkit-backdrop-filter: var(--token-menu-blur);
+  }
 }
 
 .nav-glass-control {
@@ -490,9 +507,15 @@ h4 {
   .btn-glass {
     background-color: var(--token-surface);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     border-color: var(--token-border);
     box-shadow: 0 2px 6px var(--token-glass-shadow-sm);
+  }
+
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    .liquid-glass-nav,
+    .liquid-glass-menu {
+      -webkit-backdrop-filter: none;
+    }
   }
 }
 
