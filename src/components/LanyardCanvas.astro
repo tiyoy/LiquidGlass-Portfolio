@@ -14,10 +14,11 @@ const optimizedAvatar = await getImage({
 ---
 
 <div class="relative flex flex-col items-center lg:-mt-12">
-  <!-- Open Borderless 3D Lanyard Stage (Matches tiyoy.vercel.app hanging silhouette) -->
+  <!-- Open Borderless 3D Lanyard Stage (opacity: 0.999 forces a non-Y-flipped RenderSurface in Chromium Viz, preventing WebGL bottom-clipping behind backdrop-filter navbar) -->
   <div
     id="lanyard-stage"
-    class="relative w-full max-w-[460px] h-[480px] sm:h-[550px] lg:h-[600px] overflow-hidden select-none"
+    class="relative isolate w-full max-w-[460px] h-[480px] sm:h-[550px] lg:h-[600px] select-none"
+    style="opacity: 0.999;"
     data-avatar-url={optimizedAvatar.src}
     data-name={PROFILE.name}
     data-role="Independent Web Developer"
@@ -26,10 +27,10 @@ const optimizedAvatar = await getImage({
     data-location={PROFILE.location}
     data-strap-text="CECEP MAULANA"
   >
-    <!-- WebGL Three.js Canvas -->
+    <!-- WebGL Three.js Canvas (own GPU layer prevents Chromium backdrop-filter Y-flip bottom clipping) -->
     <canvas
       id="lanyard-canvas"
-      class="relative z-10 block h-full w-full touch-pan-y"
+      class="relative z-10 block h-full w-full touch-pan-y transform-gpu"
     ></canvas>
 
     <!-- Static 2D Fallback (shown briefly during dynamic Three.js load or if WebGL unavailable) -->

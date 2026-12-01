@@ -1315,8 +1315,6 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   let last = performance.now();
   let time = 0;
   let visible = true;
-  let scrolling = false;
-  let scrollResumeTimer: number | null = null;
   let alive = true;
   let placed = false;
   let textureReady = false;
@@ -1447,7 +1445,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   };
 
   const start = () => {
-    if (raf || !visible || !alive || scrolling || !textureReady) return;
+    if (raf || !visible || !alive || !textureReady) return;
     if (reducedMotion && !sim.grab) return;
     sim.calm = 0;
     last = performance.now();
@@ -1456,7 +1454,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
   const tick = (now: number) => {
     raf = 0;
-    if (!alive || scrolling) return;
+    if (!alive) return;
 
     const elapsedMs = now - last;
     const isIdleSway = !sim.grab && sim.calm > 0.45 && !reducedMotion;
@@ -1697,7 +1695,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   resizeObserver.observe(container);
 
   const resumeIfActive = () => {
-    if (!visible || document.hidden || scrolling || !textureReady || raf) return;
+    if (!visible || document.hidden || !textureReady || raf) return;
     if (reducedMotion && !sim.grab) return;
     last = performance.now();
     raf = requestAnimationFrame(tick);
@@ -1714,27 +1712,13 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
         resumeIfActive();
       }
     },
-    { threshold: 0.08 }
+    { threshold: 0, rootMargin: '160px 0px' }
   );
   intersectionObserver.observe(container);
 
-  // Immediately yield GPU to browser scroll compositor while user is actively scrolling
+  // Only invalidate cached hit-test rect on scroll (keep WebGL presenting smoothly on mobile while visible)
   const onWindowScroll = () => {
     canvasRect = null;
-    if (sim.grab || !visible || (reducedMotion && !raf)) return;
-    scrolling = true;
-    if (raf) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    }
-    if (scrollResumeTimer !== null) {
-      window.clearTimeout(scrollResumeTimer);
-    }
-    scrollResumeTimer = window.setTimeout(() => {
-      scrollResumeTimer = null;
-      scrolling = false;
-      resumeIfActive();
-    }, 150);
   };
   window.addEventListener('scroll', onWindowScroll, { passive: true });
 
@@ -1769,7 +1753,6 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('scroll', onWindowScroll);
-      if (scrollResumeTimer !== null) window.clearTimeout(scrollResumeTimer);
       reducedMotionMq.removeEventListener('change', onMotionChange);
 
       canvas.removeEventListener('pointerdown', onPointerDown);
