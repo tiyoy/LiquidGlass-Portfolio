@@ -32,40 +32,6 @@ const optimizedAvatar = await getImage({
       id="lanyard-canvas"
       class="relative z-10 block h-full w-full touch-pan-y transform-gpu"
     ></canvas>
-
-    <!-- Static 2D Fallback — hidden during normal load, revealed only when Three.js/WebGL cannot run -->
-    <div
-      id="lanyard-fallback"
-      hidden
-      class="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 transition-opacity duration-300"
-    >
-      <div class="w-8 h-20 bg-sapphire -mt-10 mb-0.5" aria-hidden="true"></div>
-      <div class="w-10 h-3 rounded-sm bg-border-strong mb-1" aria-hidden="true"></div>
-      <div class="w-[244px] rounded-3xl overflow-hidden bg-[#0B1220] border border-white/15 p-4 text-left shadow-xl">
-        <div class="flex items-center justify-between text-[10px] font-mono text-slate-300">
-          <span>WEB DEVELOPER</span>
-          <span class="rounded-full bg-[#0F291E] border border-[#22C55E] px-2 py-0.5 text-[#DCFCE7]">
-            AVAILABLE
-          </span>
-        </div>
-        <div class="mt-3 rounded-2xl bg-[#131F38] p-3 flex items-center justify-center">
-          <div class="h-36 w-32 rounded-2xl overflow-hidden border border-white/40">
-            <img
-              src={optimizedAvatar.src}
-              alt={`Foto profil ${PROFILE.name}`}
-              width="256"
-              height="256"
-              loading="eager"
-              decoding="async"
-              class="h-full w-full object-cover"
-            />
-          </div>
-        </div>
-        <p class="mt-3 font-display text-lg font-bold text-white">{PROFILE.name}</p>
-        <p class="text-xs font-medium text-[#609BF2]">Independent Web Developer</p>
-        <p class="mt-1 font-mono text-[10px] text-slate-300">{PROFILE.location}</p>
-      </div>
-    </div>
   </div>
 
   <!-- Discreet Liquid Glass Hint & Keyboard Accessible Flip/Reset Controls -->
@@ -97,17 +63,9 @@ const optimizedAvatar = await getImage({
   async function mountLanyard() {
     const stage = document.getElementById('lanyard-stage');
     const canvas = document.getElementById('lanyard-canvas') as HTMLCanvasElement | null;
-    const fallback = document.getElementById('lanyard-fallback');
     const flipBtn = document.getElementById('lanyard-flip-btn');
 
     if (!stage || !canvas) return;
-
-    const showFallback = () => {
-      if (!fallback) return;
-      fallback.removeAttribute('hidden');
-      fallback.style.opacity = '1';
-      fallback.style.pointerEvents = 'auto';
-    };
 
     const avatarUrl = stage.dataset.avatarUrl || '';
     const name = stage.dataset.name || 'Cecep Maulana';
@@ -122,42 +80,7 @@ const optimizedAvatar = await getImage({
       window.dispatchEvent(new CustomEvent('cm:lanyard-ready'));
     };
 
-    // Mode ringan: jangan muat bundle Three.js (~145 KB gzip) sama sekali pada perangkat/jaringan
-    // terbatas atau saat pengguna meminta reduced motion. Hanya di mode ini kartu statis ditampilkan.
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const nav = navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-      deviceMemory?: number;
-    };
-    const constrainedNetwork =
-      nav.connection?.saveData === true ||
-      (typeof nav.connection?.effectiveType === 'string' &&
-        /(^|-)2g$/.test(nav.connection.effectiveType));
-    const constrainedDevice =
-      (typeof nav.deviceMemory === 'number' && nav.deviceMemory > 0 && nav.deviceMemory <= 2) ||
-      (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2);
-
-    const supportsWebGL2 = (() => {
-      try {
-        const probe = document.createElement('canvas');
-        const gl = probe.getContext('webgl2');
-        if (!gl) return false;
-        gl.getExtension('WEBGL_lose_context')?.loseContext();
-        return true;
-      } catch {
-        return false;
-      }
-    })();
-
-    if (prefersReducedMotion || constrainedNetwork || constrainedDevice || !supportsWebGL2) {
-      canvas.style.display = 'none';
-      const controls = document.getElementById('lanyard-controls');
-      if (controls) controls.style.display = 'none';
-      showFallback();
-      signalLanyardReady();
-      return;
-    }
-
+    // Lanyard 3D selalu dimuat pada semua perangkat/jaringan — tidak ada kartu 2D statis.
     try {
       const { initLanyardScene } = await import('../lib/lanyard-scene');
       controller = initLanyardScene({
@@ -174,14 +97,12 @@ const optimizedAvatar = await getImage({
           signalLanyardReady();
         },
         onError: () => {
-          showFallback();
           signalLanyardReady();
         },
       });
 
       flipBtn?.addEventListener('click', () => controller?.flip());
     } catch {
-      showFallback();
       signalLanyardReady();
     }
   }
