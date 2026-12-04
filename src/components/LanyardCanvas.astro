@@ -33,9 +33,10 @@ const optimizedAvatar = await getImage({
       class="relative z-10 block h-full w-full touch-pan-y transform-gpu"
     ></canvas>
 
-    <!-- Static 2D Fallback (shown briefly during dynamic Three.js load or if WebGL unavailable) -->
+    <!-- Static 2D Fallback — hidden during normal load, revealed only when Three.js/WebGL cannot run -->
     <div
       id="lanyard-fallback"
+      hidden
       class="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 transition-opacity duration-300"
     >
       <div class="w-8 h-20 bg-sapphire -mt-10 mb-0.5" aria-hidden="true"></div>
@@ -101,6 +102,13 @@ const optimizedAvatar = await getImage({
 
     if (!stage || !canvas) return;
 
+    const showFallback = () => {
+      if (!fallback) return;
+      fallback.removeAttribute('hidden');
+      fallback.style.opacity = '1';
+      fallback.style.pointerEvents = 'auto';
+    };
+
     const avatarUrl = stage.dataset.avatarUrl || '';
     const name = stage.dataset.name || 'Cecep Maulana';
     const role = stage.dataset.role || 'Independent Web Developer';
@@ -115,7 +123,7 @@ const optimizedAvatar = await getImage({
     };
 
     // Mode ringan: jangan muat bundle Three.js (~145 KB gzip) sama sekali pada perangkat/jaringan
-    // terbatas atau saat pengguna meminta reduced motion. Kartu statis fallback tetap tampil.
+    // terbatas atau saat pengguna meminta reduced motion. Hanya di mode ini kartu statis ditampilkan.
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const nav = navigator as Navigator & {
       connection?: { saveData?: boolean; effectiveType?: string };
@@ -145,6 +153,7 @@ const optimizedAvatar = await getImage({
       canvas.style.display = 'none';
       const controls = document.getElementById('lanyard-controls');
       if (controls) controls.style.display = 'none';
+      showFallback();
       signalLanyardReady();
       return;
     }
@@ -162,30 +171,17 @@ const optimizedAvatar = await getImage({
         location,
         strapText,
         onReady: () => {
-          if (fallback) {
-            fallback.style.opacity = '0';
-            fallback.style.pointerEvents = 'none';
-            globalThis.setTimeout(() => {
-              fallback.setAttribute('hidden', 'true');
-            }, 320);
-          }
           signalLanyardReady();
         },
         onError: () => {
-          if (fallback) {
-            fallback.removeAttribute('hidden');
-            fallback.style.opacity = '1';
-          }
+          showFallback();
           signalLanyardReady();
         },
       });
 
       flipBtn?.addEventListener('click', () => controller?.flip());
     } catch {
-      if (fallback) {
-        fallback.removeAttribute('hidden');
-        fallback.style.opacity = '1';
-      }
+      showFallback();
       signalLanyardReady();
     }
   }
