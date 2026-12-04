@@ -155,7 +155,14 @@ const JOINTS = 4;
 const NODE_WEIGHT = 1 / 0.05;
 const MAX_STEP_ACTIVE = 1 / 180;
 const MAX_STEP_IDLE = 1 / 120;
-const IDLE_FRAME_MS = 32; // ~30fps during calm idle sway (50% lower GPU cost, full 60fps when interacting)
+const SLEEP_AFTER_CALM = 5; // detik tenang sebelum render loop benar-benar berhenti (0% GPU idle)
+const MAX_DPR_DESKTOP = 1.5;
+const MAX_DPR_MOBILE = 1.25;
+const MIN_QUALITY_SCALE = 0.7;
+const SLOW_FRAME_MS = 21; // ~<48fps → turunkan resolusi render
+const FAST_FRAME_MS = 13.5; // ~>74fps → naikkan resolusi render
+const QUALITY_WARMUP_FRAMES = 45;
+const QUALITY_COOLDOWN_FRAMES = 90;
 const ITERATIONS = 3;
 const SAMPLES = 24;
 const FOV = 24;
@@ -1217,22 +1224,22 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     clearcoatRoughness: 0.06,
   });
 
-  const backMaterial = new MeshPhysicalMaterial({
+  // MeshStandard (tanpa clearcoat) untuk sisi belakang & bezel: shader lebih murah,
+  // sementara sisi depan tetap PhysicalMaterial agar kilau kaca tetap terjaga.
+  const backMaterial = new MeshStandardMaterial({
     map: backTexture,
     normalMap: grain,
     normalScale: new Vector2(0.06, 0.06),
     roughness: 0.4,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
+    envMapIntensity: 1.1,
   });
 
-  const edgeMaterial = new MeshPhysicalMaterial({
+  const edgeMaterial = new MeshStandardMaterial({
     color: new Color(CARD_DARK_BG),
-    roughness: 0.32,
+    roughness: 0.34,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
+    envMapIntensity: 0.9,
   });
 
   const metalMaterial = new MeshStandardMaterial({
@@ -1270,12 +1277,18 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
   cardGroup.add(bodyMesh, frontMesh, backMesh, ringMesh);
   scene.add(cardGroup);
+  [bodyMesh, frontMesh, backMesh, ringMesh].forEach((mesh) => {
+    mesh.updateMatrix();
+    mesh.matrixAutoUpdate = false;
+  });
 
   // Curved 4-Column Ribbon Band
   const strapScale = STRAP_BASE_WIDTH * STRAP_WIDTH_MULT;
   const bandGeometry = buildBandGeometry(SAMPLES);
   const bandMesh = new Mesh(bandGeometry, bandMaterial);
   bandMesh.frustumCulled = false;
+  bandMesh.updateMatrix();
+  bandMesh.matrixAutoUpdate = false;
   scene.add(bandMesh);
 
   // Brushed Silver Clamp + Eyelet Hardware
@@ -1286,6 +1299,10 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const eyeletGeom = new TorusGeometry(EYELET_RADIUS, 0.0105, 10, 28);
   const eyeletMesh = new Mesh(eyeletGeom, metalMaterial);
   clampGroup.add(clampMesh, eyeletMesh);
+  [clampMesh, eyeletMesh].forEach((mesh) => {
+    mesh.updateMatrix();
+    mesh.matrixAutoUpdate = false;
+  });
   scene.add(clampGroup);
 
   // Physics State
@@ -1294,7 +1311,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const mouth = new Vector3();
   const tuck = new Vector3();
   const curve = new CatmullRomCurve3(controls, false, 'centripetal');
-  curve.arcLengthDivisions = 40;
+  curve.arcLengthDivisions = 24;
   const view = { width: 1, height: 1 };
 
   const points = Array.from({ length: SAMPLES }, () => new Vector3());
@@ -1321,9 +1338,17 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   let hovering = false;
   let press: Press | null = null;
   let canvasRect: DOMRect | null = null;
-  let lastDpr = 0;
   let pendingHoverX = 0;
   let pendingHoverY = 0;
+  let lastBandUvRepeat = Number.NaN;
+  let sleeping = false;
+  let baseDpr = 1;
+  let qualityScale = 1;
+  let lastAppliedDpr = 0;
+  let frameEma = 16.7;
+  let qualityFrames = 0;
+  let qualityCooldown = QUALITY_WARMUP_FRAMES;
+  let pendingScaleApply = false;
 
   // UI/UX Pro Max: Reactive prefers-reduced-motion listener
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1390,6 +1415,16 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     const repeats = restLength / (strapScale * tileRatio);
     const width = strapScale / Math.pow(Math.max(1, length / Math.max(restLength, 0.001)), 0.35);
 
+    // UV strap hanya berubah saat panjang rest/scale berubah (resize), bukan tiap frame.
+    if (repeats !== lastBandUvRepeat) {
+      lastBandUvRepeat = repeats;
+      for (let i = 0; i < SAMPLES; i++) {
+        const v = (1 - i / (SAMPLES - 1)) * repeats;
+        for (let c = 0; c < columns; c++) uv.setXY(i * columns + c, BAND_COLUMNS[c], v);
+      }
+      uv.needsUpdate = true;
+    }
+
     const { tangent, toCamera, across, facing } = work;
     for (let i = 0; i < SAMPLES; i++) {
       tangent.subVectors(points[Math.min(SAMPLES - 1, i + 1)], points[Math.max(0, i - 1)]);
@@ -1409,7 +1444,6 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
       facing.crossVectors(tangent, across);
 
       const p = points[i];
-      const v = (1 - i / (SAMPLES - 1)) * repeats;
       for (let c = 0; c < columns; c++) {
         const k = i * columns + c;
         const offset = (BAND_COLUMNS[c] - 0.5) * width;
@@ -1421,14 +1455,12 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
           facing.y * bendCos + across.y * bendSin,
           facing.z * bendCos + across.z * bendSin
         );
-        uv.setXY(k, BAND_COLUMNS[c], v);
       }
     }
 
     work.end.copy(across);
     position.needsUpdate = true;
     normal.needsUpdate = true;
-    uv.needsUpdate = true;
 
     across.copy(work.end).addScaledVector(axis, -work.end.dot(axis)).normalize();
     facing.crossVectors(across, axis).normalize();
@@ -1444,10 +1476,43 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     renderer.render(scene, camera);
   };
 
+  const applyRenderScale = () => {
+    if (view.width <= 1 || view.height <= 1) return;
+    const next = Math.max(1, Math.min(baseDpr, baseDpr * qualityScale));
+    if (next === lastAppliedDpr) return;
+    lastAppliedDpr = next;
+    renderer.setPixelRatio(next);
+    renderer.setSize(view.width, view.height, false);
+  };
+
+  const tuneRenderScale = (frameMs: number) => {
+    if (frameMs > 0 && frameMs < 120) {
+      frameEma += (frameMs - frameEma) * 0.08;
+    }
+    if (qualityCooldown > 0) {
+      qualityCooldown--;
+      return;
+    }
+    qualityFrames++;
+    if (qualityFrames < 30) return;
+    qualityFrames = 0;
+
+    if (frameEma > SLOW_FRAME_MS && qualityScale > MIN_QUALITY_SCALE) {
+      qualityScale = Math.max(MIN_QUALITY_SCALE, qualityScale - 0.1);
+      qualityCooldown = QUALITY_COOLDOWN_FRAMES;
+      pendingScaleApply = true;
+    } else if (frameEma < FAST_FRAME_MS && qualityScale < 1) {
+      qualityScale = Math.min(1, qualityScale + 0.05);
+      qualityCooldown = QUALITY_COOLDOWN_FRAMES;
+      pendingScaleApply = true;
+    }
+  };
+
   const start = () => {
+    sim.calm = 0;
+    sleeping = false;
     if (raf || !visible || !alive || !textureReady) return;
     if (reducedMotion && !sim.grab) return;
-    sim.calm = 0;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };
@@ -1455,17 +1520,14 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const tick = (now: number) => {
     raf = 0;
     if (!alive) return;
+    if (pendingScaleApply) {
+      pendingScaleApply = false;
+      applyRenderScale();
+    }
 
     const elapsedMs = now - last;
     const isIdleSway = !sim.grab && sim.calm > 0.45 && !reducedMotion;
-    if (isIdleSway && elapsedMs < IDLE_FRAME_MS) {
-      if (visible && !document.hidden) {
-        raf = requestAnimationFrame(tick);
-      }
-      return;
-    }
-
-    const dt = Math.min(1 / 24, Math.max(1 / 180, elapsedMs / 1000));
+    const dt = Math.min(1 / 24, Math.max(1 / 240, elapsedMs / 1000));
     last = now;
     time += dt;
 
@@ -1484,6 +1546,15 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     }
 
     render();
+    tuneRenderScale(elapsedMs);
+
+    // Setelah benar-benar tenang, hentikan loop total: 0% CPU/GPU idle.
+    // Pointer move / drag / flip / resize akan membangunkan loop kembali.
+    if (!reducedMotion && !sim.grab && sim.calm > SLEEP_AFTER_CALM) {
+      sleeping = true;
+      return;
+    }
+
     const shouldContinue = !reducedMotion || Boolean(sim.grab) || sim.calm <= 0.45;
     if (visible && !document.hidden && shouldContinue) {
       raf = requestAnimationFrame(tick);
@@ -1606,6 +1677,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     if (!toPointer(pendingHoverX, pendingHoverY)) return;
     hovering = !!pickCard(false);
     setCursor(hovering ? 'grab' : '');
+    if (hovering && sleeping) start();
   };
 
   const onPointerMove = (event: PointerEvent) => {
@@ -1669,17 +1741,29 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const resize = () => {
     const nextW = Math.max(1, container.clientWidth);
     const nextH = Math.max(1, container.clientHeight);
-    const maxDpr = window.innerWidth < 768 ? 1.25 : 1.5;
-    const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const nextBaseDpr = Math.min(
+      window.devicePixelRatio || 1,
+      window.innerWidth < 768 ? MAX_DPR_MOBILE : MAX_DPR_DESKTOP
+    );
     canvasRect = null;
-    if (placed && nextW === view.width && nextH === view.height && nextDpr === lastDpr) {
+    if (
+      placed &&
+      nextW === view.width &&
+      nextH === view.height &&
+      nextBaseDpr === baseDpr &&
+      lastAppliedDpr > 0
+    ) {
       return;
     }
     view.width = nextW;
     view.height = nextH;
-    lastDpr = nextDpr;
-    renderer.setPixelRatio(nextDpr);
-    renderer.setSize(view.width, view.height, false);
+    baseDpr = nextBaseDpr;
+    qualityScale = 1;
+    frameEma = 16.7;
+    qualityFrames = 0;
+    qualityCooldown = QUALITY_WARMUP_FRAMES;
+    lastAppliedDpr = 0;
+    applyRenderScale();
     frameView();
     if (!placed) {
       placeHanging(sim, layout, !reducedMotion);
@@ -1697,6 +1781,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   const resumeIfActive = () => {
     if (!visible || document.hidden || !textureReady || raf) return;
     if (reducedMotion && !sim.grab) return;
+    sleeping = false;
+    sim.calm = 0;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };

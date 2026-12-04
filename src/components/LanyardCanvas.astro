@@ -68,7 +68,7 @@ const optimizedAvatar = await getImage({
   </div>
 
   <!-- Discreet Liquid Glass Hint & Keyboard Accessible Flip/Reset Controls -->
-  <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+  <div id="lanyard-controls" class="mt-2 flex flex-wrap items-center justify-center gap-2">
     <span
       class="liquid-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-ink-muted"
     >
@@ -113,6 +113,41 @@ const optimizedAvatar = await getImage({
       (window as Window & { __cmLanyardReady?: boolean }).__cmLanyardReady = true;
       window.dispatchEvent(new CustomEvent('cm:lanyard-ready'));
     };
+
+    // Mode ringan: jangan muat bundle Three.js (~145 KB gzip) sama sekali pada perangkat/jaringan
+    // terbatas atau saat pengguna meminta reduced motion. Kartu statis fallback tetap tampil.
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+      deviceMemory?: number;
+    };
+    const constrainedNetwork =
+      nav.connection?.saveData === true ||
+      (typeof nav.connection?.effectiveType === 'string' &&
+        /(^|-)2g$/.test(nav.connection.effectiveType));
+    const constrainedDevice =
+      (typeof nav.deviceMemory === 'number' && nav.deviceMemory > 0 && nav.deviceMemory <= 2) ||
+      (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2);
+
+    const supportsWebGL2 = (() => {
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2');
+        if (!gl) return false;
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+
+    if (prefersReducedMotion || constrainedNetwork || constrainedDevice || !supportsWebGL2) {
+      canvas.style.display = 'none';
+      const controls = document.getElementById('lanyard-controls');
+      if (controls) controls.style.display = 'none';
+      signalLanyardReady();
+      return;
+    }
 
     try {
       const { initLanyardScene } = await import('../lib/lanyard-scene');
