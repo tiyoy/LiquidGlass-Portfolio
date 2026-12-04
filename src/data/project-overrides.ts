@@ -18,7 +18,7 @@ export const FALLBACK_GITHUB_PINNED_REPOS: string[] = [
   'RekeningKu',
   'TiyoyPDF',
   'LiquidGlass-Portfolio',
-  'sikoreksi',
+  'dompet-digital',
   'paylater',
 ];
 
@@ -72,6 +72,15 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     featured: true,
     priority: 88,
     tags: ['Next.js', 'Firebase', 'TypeScript'],
+  },
+  'dompet-digital': {
+    title: 'Dompet Digital',
+    description:
+      'Aplikasi PWA pengelolaan keuangan pribadi harian, bulanan, dan tahunan yang ringan, offline-first, dan 100% client-side tanpa framework frontend.',
+    category: 'Web App',
+    featured: true,
+    priority: 90,
+    tags: ['JavaScript', 'PWA Offline', 'Finance'],
   },
   'Alquran-Digital': {
     title: 'Al-Quran Digital',

@@ -1,12 +1,82 @@
 {
   "user": {
     "login": "tiyoy",
-    "public_repos": 44,
+    "public_repos": 49,
     "followers": 4,
     "following": 4,
     "html_url": "https://github.com/tiyoy"
   },
   "repos": [
+    {
+      "name": "dompet-digital",
+      "description": " Aplikasi Web **Progressive Web App (PWA)** pengelolaan keuangan pribadi harian, bulanan, dan tahunan yang ringan, cepat, *offline-first*, dan 100% *client-side* tanpa ketergantungan framework frontend.",
+      "html_url": "https://github.com/tiyoy/dompet-digital",
+      "homepage": "https://dompet-tiyoy.vercel.app/",
+      "language": "JavaScript",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "fork": false,
+      "archived": false,
+      "topics": [],
+      "updated_at": "2026-12-04T01:54:21Z",
+      "created_at": "2026-12-03T14:52:11Z"
+    },
+    {
+      "name": "lyricsenrai",
+      "description": "LyricsEnrai (/lyricsenrai) — 3D Curved OLED Monitor VS Code kinetic coding lyric typography (1080x1920 @ 120fps + TikTok HD 60fps) & forensic reference video cloner for Antigravity and Claude Code.",
+      "html_url": "https://github.com/tiyoy/lyricsenrai",
+      "homepage": "https://enrai.web.id",
+      "language": null,
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "fork": true,
+      "archived": false,
+      "topics": [],
+      "updated_at": "2026-12-03T15:57:47Z",
+      "created_at": "2026-12-03T15:57:46Z"
+    },
+    {
+      "name": "Tools-AIO",
+      "description": "Kumpulan alat serba-serbi (all-in-one) dalam satu file HTML. Antarmuka ringan, responsif, mendukung mode terang/gelap, dan siap dijalankan langsung di browser tanpa build step.  Dibuat oleh **TiyoyDev**.",
+      "html_url": "https://github.com/tiyoy/Tools-AIO",
+      "homepage": null,
+      "language": "HTML",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "fork": false,
+      "archived": false,
+      "topics": [],
+      "updated_at": "2026-12-03T11:31:48Z",
+      "created_at": "2026-12-03T11:21:39Z"
+    },
+    {
+      "name": "codelyric",
+      "description": "Aplikasi web single-file (**HTML, CSS, JavaScript**) untuk membuat video lirik vertikal **9:16 (1080×1920)** bergaya coding **TypeScript di VS Code Dark Mode** dengan efek visual sinematik, sinkronisasi audio, dan perekaman video HD hingga **120 FPS**.",
+      "html_url": "https://github.com/tiyoy/codelyric",
+      "homepage": null,
+      "language": "HTML",
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "fork": false,
+      "archived": false,
+      "topics": [],
+      "updated_at": "2026-12-03T11:04:15Z",
+      "created_at": "2026-12-03T11:02:55Z"
+    },
+    {
+      "name": "tiyoy",
+      "description": null,
+      "html_url": "https://github.com/tiyoy/tiyoy",
+      "homepage": null,
+      "language": null,
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "fork": false,
+      "archived": false,
+      "topics": [],
+      "updated_at": "2026-11-30T01:43:49Z",
+      "created_at": "2026-11-30T01:43:47Z"
+    },
     {
       "name": "paylater",
       "description": null,

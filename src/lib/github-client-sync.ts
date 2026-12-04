@@ -15,7 +15,7 @@ export interface SyncedGitHubPayload {
   rateLimited?: boolean;
 }
 
-const CACHE_KEY = 'cm-github-hybrid-v7';
+const CACHE_KEY = 'cm-github-hybrid-v8';
 const LEGACY_CACHE_KEYS = [
   'cm-github-hybrid-v1',
   'cm-github-hybrid-v2',
@@ -23,6 +23,7 @@ const LEGACY_CACHE_KEYS = [
   'cm-github-hybrid-v4',
   'cm-github-hybrid-v5',
   'cm-github-hybrid-v6',
+  'cm-github-hybrid-v7',
 ];
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit agar perubahan repo & pinned cepat terlihat namun tetap hemat rate limit
 
