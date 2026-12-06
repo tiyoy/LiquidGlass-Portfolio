@@ -156,13 +156,13 @@ const NODE_WEIGHT = 1 / 0.05;
 const MAX_STEP_ACTIVE = 1 / 180;
 const MAX_STEP_IDLE = 1 / 120;
 const SLEEP_AFTER_CALM = 5; // detik tenang sebelum render loop benar-benar berhenti (0% GPU idle)
-const MAX_DPR_DESKTOP = 1.5;
-const MAX_DPR_MOBILE = 1.25;
-const MIN_QUALITY_SCALE = 0.7;
+const MAX_DPR_DESKTOP = 1.25;
+const MAX_DPR_MOBILE = 1;
+const MIN_QUALITY_SCALE = 0.6;
 const SLOW_FRAME_MS = 21; // ~<48fps → turunkan resolusi render
 const FAST_FRAME_MS = 13.5; // ~>74fps → naikkan resolusi render
-const QUALITY_WARMUP_FRAMES = 45;
-const QUALITY_COOLDOWN_FRAMES = 90;
+const QUALITY_WARMUP_FRAMES = 30;
+const QUALITY_COOLDOWN_FRAMES = 60;
 const ITERATIONS = 3;
 const SAMPLES = 24;
 const FOV = 24;
@@ -1155,15 +1155,32 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
 
   ColorManagement.enabled = true;
 
+  const lowPower = (() => {
+    try {
+      const nav = navigator as Navigator & { deviceMemory?: number };
+      return (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4;
+    } catch {
+      return false;
+    }
+  })();
+  const veryLowPower = (() => {
+    try {
+      const nav = navigator as Navigator & { deviceMemory?: number };
+      return (nav.hardwareConcurrency || 8) <= 2 || (nav.deviceMemory || 8) <= 2;
+    } catch {
+      return false;
+    }
+  })();
+
   let renderer: WebGLRenderer;
   try {
     // UI/UX Pro Max: antialias MUST be set at construction time
     renderer = new WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !veryLowPower,
       alpha: true,
       stencil: false,
-      powerPreference: 'default',
+      powerPreference: veryLowPower ? 'low-power' : 'default',
     });
   } catch {
     onError?.();
@@ -1343,7 +1360,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   let lastBandUvRepeat = Number.NaN;
   let sleeping = false;
   let baseDpr = 1;
-  let qualityScale = 1;
+  let qualityScale = lowPower ? 0.82 : 1;
   let lastAppliedDpr = 0;
   let frameEma = 16.7;
   let qualityFrames = 0;
@@ -1758,7 +1775,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
     view.width = nextW;
     view.height = nextH;
     baseDpr = nextBaseDpr;
-    qualityScale = 1;
+    qualityScale = lowPower ? 0.82 : 1;
     frameEma = 16.7;
     qualityFrames = 0;
     qualityCooldown = QUALITY_WARMUP_FRAMES;

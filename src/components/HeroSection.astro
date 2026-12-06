@@ -75,12 +75,12 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
 
           <!-- Visual Animated Typing Display -->
           <div
-            class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-sapphire-ink"
+            class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-sapphire-ink max-w-full min-w-0"
             aria-hidden="true"
           >
             <span id="typing-role-output" data-roles={rolesJson}>
               {PROFILE.typingRoles[0]}
-            </span><span id="typing-role-caret" class="typing-caret"></span>
+            </span>
           </div>
         </div>
 
@@ -166,7 +166,7 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
       </div>
 
       <!-- Right Interactive Three.js 3D Lanyard Column -->
-      <div class="lg:col-span-5">
+      <div class="lg:col-span-5" data-parallax="0.12">
         <LanyardCanvas />
       </div>
     </div>
@@ -174,136 +174,6 @@ const rolesJson = JSON.stringify(PROFILE.typingRoles);
 </section>
 
 <script>
-  const outputEl = document.getElementById('typing-role-output');
-  const caretEl = document.getElementById('typing-role-caret');
-
-  if (outputEl) {
-    let roles: string[] = [
-      'Independent Web Developer',
-      'Fullstack Developer',
-      'Tech & AI Enthusiast',
-    ];
-    try {
-      const parsed = JSON.parse(outputEl.dataset.roles || '[]');
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        roles = parsed;
-      }
-    } catch {
-      // Keep defaults
-    }
-
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const heroSection = document.getElementById('beranda');
-    let timerId: number | null = null;
-    let roleIdx = 0;
-    let charIdx = roles[0].length;
-    let isDeleting = false;
-    let isHeroVisible = true;
-
-    function stopTyping() {
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-        timerId = null;
-      }
-    }
-
-    function applyReducedMotionState() {
-      stopTyping();
-      if (outputEl) {
-        outputEl.textContent = roles.join(' · ');
-      }
-      if (caretEl) {
-        caretEl.style.display = 'none';
-      }
-    }
-
-    function tick() {
-      if (!outputEl || mq.matches || !isHeroVisible || document.hidden) return;
-      const current = roles[roleIdx];
-
-      if (!isDeleting) {
-        charIdx = Math.min(charIdx + 1, current.length);
-        outputEl.textContent = current.slice(0, charIdx);
-
-        if (charIdx === current.length) {
-          isDeleting = true;
-          timerId = window.setTimeout(tick, 1850);
-          return;
-        }
-        timerId = window.setTimeout(tick, 72);
-      } else {
-        charIdx = Math.max(charIdx - 1, 0);
-        outputEl.textContent = current.slice(0, charIdx);
-
-        if (charIdx === 0) {
-          isDeleting = false;
-          roleIdx = (roleIdx + 1) % roles.length;
-          timerId = window.setTimeout(tick, 320);
-          return;
-        }
-        timerId = window.setTimeout(tick, 38);
-      }
-    }
-
-    function startTyping() {
-      stopTyping();
-      if (!outputEl) return;
-      if (mq.matches) {
-        applyReducedMotionState();
-        return;
-      }
-      if (caretEl) {
-        caretEl.style.display = 'inline-block';
-      }
-      roleIdx = 0;
-      charIdx = roles[0].length;
-      isDeleting = true;
-      outputEl.textContent = roles[0];
-      if (isHeroVisible && !document.hidden) {
-        timerId = window.setTimeout(tick, 1800);
-      }
-    }
-
-    function syncCaretAnimation() {
-      if (!caretEl) return;
-      caretEl.classList.toggle('is-paused', !isHeroVisible || document.hidden || mq.matches);
-    }
-
-    if (heroSection) {
-      const heroObserver = new IntersectionObserver(
-        ([entry]) => {
-          isHeroVisible = entry?.isIntersecting ?? true;
-          syncCaretAnimation();
-          if (!isHeroVisible) {
-            stopTyping();
-          } else if (!mq.matches && !document.hidden && timerId === null) {
-            timerId = window.setTimeout(tick, 600);
-          }
-        },
-        { threshold: 0.05 }
-      );
-      heroObserver.observe(heroSection);
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      syncCaretAnimation();
-      if (document.hidden) {
-        stopTyping();
-      } else if (isHeroVisible && !mq.matches && timerId === null) {
-        timerId = window.setTimeout(tick, 600);
-      }
-    });
-
-    mq.addEventListener('change', () => {
-      syncCaretAnimation();
-      if (mq.matches) {
-        applyReducedMotionState();
-      } else {
-        startTyping();
-      }
-    });
-
-    startTyping();
-    syncCaretAnimation();
-  }
+  import { initRoleRotator } from '../lib/role-rotator';
+  initRoleRotator();
 </script>

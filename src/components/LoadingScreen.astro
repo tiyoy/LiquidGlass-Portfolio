@@ -7,87 +7,66 @@ import { PROFILE } from '../data/profile';
   role="status"
   aria-live="polite"
   aria-label={`Sedang memuat halaman portfolio ${PROFILE.name}`}
-  class="fixed inset-0 z-[100] flex items-center justify-center px-6 canvas-matrix transition-[opacity,transform] duration-300 ease-out"
+  class="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden px-5 sm:px-8 canvas-matrix transition-[opacity,transform] duration-300 ease-out"
 >
-  <div class="liquid-glass-strong w-full max-w-[360px] rounded-3xl p-7 sm:p-8 text-center">
-    <!-- Reactive Circular Progress Ring + CM Monogram (Pure Solid SVG, Zero Gradients) -->
-    <div class="relative mx-auto flex h-24 w-24 items-center justify-center">
-      <svg
-        class="h-24 w-24 -rotate-90"
-        viewBox="0 0 96 96"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle
-          cx="48"
-          cy="48"
-          r="42"
-          stroke="var(--token-border)"
-          stroke-width="3.5"
-        />
-        <circle
-          id="loader-ring"
-          cx="48"
-          cy="48"
-          r="42"
-          stroke="var(--token-sapphire-ink)"
-          stroke-width="3.5"
-          stroke-linecap="round"
-          stroke-dasharray="263.89"
-          stroke-dashoffset="263.89"
-        />
-      </svg>
+  <div class="splash-halo" aria-hidden="true"></div>
 
-      <div
-        id="loader-emblem"
-        class="absolute flex h-14 w-14 items-center justify-center rounded-2xl bg-sapphire font-mono text-base font-semibold text-on-sapphire transition-transform duration-300"
-        aria-hidden="true"
-      >
-        CM
-      </div>
-    </div>
+  <div class="splash-stage relative w-full max-w-[600px] text-center">
+    <div class="splash-glass relative overflow-hidden rounded-[2rem] px-7 py-10 sm:px-12 sm:py-14">
+      <span class="splash-specular" aria-hidden="true"></span>
 
-    <!-- Reactive Tabular Percentage Indicator (0% - 100%) -->
-    <div class="mt-6 flex items-baseline justify-center gap-0.5 font-mono tabular-nums">
-      <span
-        id="loader-percent"
-        class="font-display text-5xl font-bold tracking-tight text-ink"
+      <p
+        class="splash-rise font-mono text-[11px] font-medium tracking-[0.32em] text-sapphire-ink sm:text-xs"
+        style="animation-delay: 60ms;"
       >
-        0
-      </span>
-      <span class="font-display text-2xl font-bold text-sapphire-ink">%</span>
-    </div>
+        Welcome To My Portfolio
+      </p>
 
-    <!-- Main Status Label + Reactive Phase Text -->
-    <p class="mt-2 font-display text-base font-semibold text-ink">
-      Sedang memuat
-    </p>
-    <p id="loader-phase" class="mt-1 font-mono text-xs text-ink-muted">
-      Menyiapkan antarmuka...
-    </p>
-
-    <!-- Crisp Solid Sapphire Progress Track (GPU-composited scaleX, Zero Gradient) -->
-    <div class="mt-6">
-      <div
-        class="h-1.5 w-full overflow-hidden rounded-full bg-border"
-        role="progressbar"
-        id="loader-progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-        aria-label="Progres memuat halaman"
+      <p
+        class="splash-rise mt-4 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl md:text-6xl"
+        style="animation-delay: 120ms;"
       >
+        {PROFILE.name}
+      </p>
+
+      <p
+        class="splash-rise mt-3 font-mono text-[10px] uppercase tracking-[0.28em] text-ink-muted sm:text-[11px]"
+        style="animation-delay: 180ms;"
+      >
+        Independent Web Developer
+      </p>
+
+      <div class="splash-rule splash-rise" style="animation-delay: 240ms;" aria-hidden="true"></div>
+
+      <div class="splash-rise mx-auto mt-8 w-full max-w-[420px]" style="animation-delay: 300ms;">
+        <div class="flex items-baseline justify-center gap-1 font-mono tabular-nums">
+          <span
+            id="loader-percent"
+            class="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl"
+          >
+            0
+          </span>
+          <span class="font-display text-xl font-bold text-sapphire-ink sm:text-2xl">%</span>
+        </div>
+
         <div
-          id="loader-bar"
-          class="h-full w-full origin-left rounded-full bg-sapphire"
-          style="transform: scaleX(0);"
-        ></div>
-      </div>
+          class="splash-track mt-4"
+          role="progressbar"
+          id="loader-progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-label="Progres memuat halaman"
+        >
+          <div id="loader-bar" class="splash-fill" style="transform: scaleX(0);"></div>
+          <span class="splash-sheen" aria-hidden="true"></span>
+        </div>
 
-      <div class="mt-2 flex items-center justify-between font-mono text-[10px] text-ink-muted">
-        <span>0%</span>
-        <span>{PROFILE.name.toUpperCase()}</span>
-        <span>100%</span>
+        <div class="mt-3 flex items-center justify-between gap-3 font-mono text-[10px] text-ink-muted">
+          <span>0%</span>
+          <span id="loader-phase" class="text-center">Menyiapkan antarmuka...</span>
+          <span>100%</span>
+        </div>
       </div>
     </div>
   </div>
@@ -108,8 +87,6 @@ import { PROFILE } from '../data/profile';
     const phaseEl = document.getElementById('loader-phase');
     const barEl = document.getElementById('loader-bar');
     const barWrap = document.getElementById('loader-progressbar');
-    const ringEl = document.getElementById('loader-ring') as SVGCircleElement | null;
-    const emblemEl = document.getElementById('loader-emblem');
 
     if (!loader) {
       window.dispatchEvent(new CustomEvent('cm:page-ready'));
@@ -120,11 +97,11 @@ import { PROFILE } from '../data/profile';
     if (reducedMotion) {
       loader.remove();
       document.documentElement.classList.remove('is-loading');
+      (window as Window & { __cmPageReady?: boolean }).__cmPageReady = true;
       window.dispatchEvent(new CustomEvent('cm:page-ready'));
       return;
     }
 
-    const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // 263.89378...
     let current = 0;
     let target = 36;
     let fontsDone = false;
@@ -135,8 +112,8 @@ import { PROFILE } from '../data/profile';
 
     function recomputeTarget() {
       let next = 36;
-      if (docReady) next += 28; // 64%
-      if (fontsDone) next += 36; // 100%
+      if (docReady) next += 28;
+      if (fontsDone) next += 36;
       target = Math.max(target, Math.min(100, next));
 
       if (phaseEl) {
@@ -150,7 +127,6 @@ import { PROFILE } from '../data/profile';
       }
     }
 
-    // Milestone 1: Fonts
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         fontsDone = true;
@@ -160,7 +136,6 @@ import { PROFILE } from '../data/profile';
       fontsDone = true;
     }
 
-    // Milestone 2: DOM Interactive (do not block interactivity waiting for Three.js WebGL compilation)
     if (docReady) {
       recomputeTarget();
     } else {
@@ -174,7 +149,6 @@ import { PROFILE } from '../data/profile';
       );
     }
 
-    // Fast failsafe cap: page is always interactive within 750ms even on slow connections
     const failsafeTimer = globalThis.setTimeout(() => {
       fontsDone = true;
       docReady = true;
@@ -187,10 +161,8 @@ import { PROFILE } from '../data/profile';
       globalThis.clearTimeout(failsafeTimer);
       if (rafId) cancelAnimationFrame(rafId);
 
-      // Snap visually to exact 100%
       renderProgress(100);
       if (phaseEl) phaseEl.textContent = 'Siap ditampilkan';
-      if (emblemEl) emblemEl.style.transform = 'scale(1.05)';
 
       globalThis.setTimeout(() => {
         document.documentElement.classList.remove('is-loading');
@@ -215,10 +187,6 @@ import { PROFILE } from '../data/profile';
         if (barWrap) barWrap.setAttribute('aria-valuenow', String(rounded));
       }
       if (barEl) barEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      if (ringEl) {
-        const offset = RING_CIRCUMFERENCE * (1 - ratio);
-        ringEl.style.strokeDashoffset = offset.toFixed(2);
-      }
     }
 
     let lastTime = performance.now();

@@ -405,32 +405,12 @@ h4 {
   transform: translateY(0);
 }
 
-/* Typing Caret Blink */
-@keyframes caret-blink {
-
-  0%,
-  49% {
-    opacity: 1;
-  }
-
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
-.typing-caret {
+/* Animated developer roles (native WAAPI crossfade) */
+#typing-role-output {
   display: inline-block;
-  width: 2.5px;
-  height: 1.05em;
-  margin-left: 3px;
-  vertical-align: -0.14em;
-  background-color: var(--token-sapphire-ink);
-  animation: caret-blink 900ms steps(1, end) infinite;
-}
-
-.typing-caret.is-paused {
-  animation-play-state: paused;
+  max-width: 100%;
+  cursor: default;
+  user-select: none;
 }
 
 /* Subtle Section Entrance & Scroll Choreography (GPU transform + opacity ONLY) */
@@ -442,6 +422,134 @@ h4 {
   opacity: 0;
   transform: translateY(-16px) scale(0.985);
   pointer-events: none;
+}
+
+/* ==========================================================================
+   Cinematic Liquid Glass Splash Screen
+   ========================================================================== */
+
+.splash-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(520px, 90vw);
+  height: 280px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background-color: var(--token-sapphire-tint);
+  opacity: 0.45;
+  filter: blur(44px);
+  pointer-events: none;
+}
+
+.dark .splash-halo {
+  opacity: 0.34;
+}
+
+.splash-glass {
+  background-color: var(--token-glass-strong);
+  border: 1px solid var(--token-glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--token-glass-highlight),
+    inset 0 -1px 0 0 var(--token-glass-underlight),
+    0 0 0 1px var(--token-glass-ring),
+    0 36px 90px -36px var(--token-glass-shadow);
+  backdrop-filter: blur(16px) saturate(160%);
+  animation: splash-panel-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .splash-glass {
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+  }
+}
+
+.splash-specular {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background-color: var(--token-glass-highlight);
+}
+
+.splash-rule {
+  width: 72px;
+  height: 1px;
+  margin: 1.5rem auto 0;
+  background-color: var(--token-border);
+  opacity: 0.8;
+}
+
+.splash-rise {
+  animation: splash-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-track {
+  position: relative;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 1px solid var(--token-glass-edge);
+  background-color: var(--token-border);
+  box-shadow: inset 0 1px 2px rgba(11, 18, 32, 0.18);
+}
+
+.splash-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: var(--token-sapphire);
+  box-shadow: 0 0 18px rgba(15, 82, 186, 0.45);
+  transform-origin: left center;
+}
+
+.splash-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background-color: var(--token-glass-highlight);
+  opacity: 0.55;
+  transform: translateX(-120%);
+  animation: splash-sheen 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes splash-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes splash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes splash-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+
+  55%,
+  100% {
+    transform: translateX(320%);
+  }
 }
 
 /* Progressive enhancement: elements start hidden ONLY when JS motion is active */
@@ -534,9 +642,10 @@ h4 {
     scroll-behavior: auto;
   }
 
-  .typing-caret {
-    animation: none;
-    opacity: 1;
+  .splash-glass,
+  .splash-rise,
+  .splash-sheen {
+    animation: none !important;
   }
 
   .js-motion [data-reveal],
