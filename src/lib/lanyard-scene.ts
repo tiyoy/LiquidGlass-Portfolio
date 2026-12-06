@@ -153,8 +153,8 @@ const THICKNESS = 0.018;
 const BEVEL = 0.007;
 const JOINTS = 4;
 const NODE_WEIGHT = 1 / 0.05;
-const MAX_STEP_ACTIVE = 1 / 180;
-const MAX_STEP_IDLE = 1 / 120;
+const MAX_STEP_ACTIVE = 1 / 240;
+const MAX_STEP_IDLE = 1 / 240;
 const SLEEP_AFTER_CALM = 5; // detik tenang sebelum render loop benar-benar berhenti (0% GPU idle)
 const MAX_DPR_DESKTOP = 2;
 const MAX_DPR_MOBILE = 1.5;
@@ -163,7 +163,7 @@ const SLOW_FRAME_MS = 21; // ~<48fps → turunkan resolusi render
 const FAST_FRAME_MS = 13.5; // ~>74fps → naikkan resolusi render
 const QUALITY_WARMUP_FRAMES = 30;
 const QUALITY_COOLDOWN_FRAMES = 60;
-const ITERATIONS = 3;
+const ITERATIONS = 6;
 const SAMPLES = 24;
 const FOV = 24;
 const STRAP_BASE_WIDTH = 0.36;
@@ -1014,9 +1014,9 @@ const stepSimulation = (
   // Gentle organic left-right pendulum breeze (no vertical bouncing force)
   const windX =
     physics.breeze *
-    (Math.sin(time * 0.85) * 0.72 + Math.sin(time * 1.55 + 1.3) * 0.28) *
+    (Math.sin(time * 0.5) * 0.78 + Math.sin(time * 0.83 + 1.3) * 0.22) *
     1.65;
-  const windZ = physics.breeze * Math.sin(time * 0.52 + 0.7) * 0.22;
+  const windZ = physics.breeze * Math.sin(time * 0.31 + 0.7) * 0.18;
   const grab = sim.grab;
   const pin = scratch.pin;
   const nodeDrag = Math.exp(-physics.nodeDrag * h);
@@ -1119,7 +1119,7 @@ const LANYARD_PHYSICS: Physics = Object.freeze({
   hold: 185,
   stiffness: 40 * 14 * JOINTS,
   spring: 8 * JOINTS,
-  bandDamping: 68 * JOINTS,
+  bandDamping: 120 * JOINTS,
   linearDrag: 0.28 * Math.pow(16, 0.55),
   angularDrag: 0.55 * Math.pow(12, 0.55),
   air: 0.16,
@@ -1131,7 +1131,7 @@ const LANYARD_PHYSICS: Physics = Object.freeze({
   twistDamping: 3.8,
   grip: 40,
   gripDamping: 6.5,
-  breeze: 0.45,
+  breeze: 0.16,
 });
 
 // ============================================================================
