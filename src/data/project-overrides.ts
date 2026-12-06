@@ -7,6 +7,8 @@ export interface ProjectOverride {
   featured?: boolean;
   priority?: number;
   tags?: string[];
+  /** URL demo resmi — dipakai saat field homepage GitHub sudah mati atau keliru. */
+  liveUrl?: string;
 }
 
 /**
@@ -62,6 +64,8 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     category: 'Web App',
     featured: true,
     priority: 92,
+    // Deployment aktif (homepage GitHub lama arisanku-sigma.vercel.app sudah 404).
+    liveUrl: 'https://arisanku-tiyoy.vercel.app',
     tags: ['TypeScript', 'React', 'Vite'],
   },
   RekeningKu: {

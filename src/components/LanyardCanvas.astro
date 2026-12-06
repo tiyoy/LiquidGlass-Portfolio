@@ -4,12 +4,13 @@ import { RotateCw, Move } from '@lucide/astro';
 import avatarAsset from '../assets/tiyoy.jpeg';
 import { PROFILE } from '../data/profile';
 
+// 1024px WebP keeps the lanyard portrait crisp on HiDPI screens.
 const optimizedAvatar = await getImage({
   src: avatarAsset,
-  width: 640,
-  height: 640,
+  width: 1024,
+  height: 1024,
   format: 'webp',
-  quality: 88,
+  quality: 92,
 });
 ---
 

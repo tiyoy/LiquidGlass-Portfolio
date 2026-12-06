@@ -198,6 +198,18 @@ h4 {
   letter-spacing: -0.02em;
 }
 
+/* Editorial justified prose for long-form paragraphs only.
+   Inter-word justification + automatic Indonesian hyphenation avoids "rivers"
+   of whitespace without touching headings, labels, or short UI strings. */
+.justify-prose {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
 ::selection {
   background-color: var(--token-sapphire);
   color: var(--token-on-sapphire);

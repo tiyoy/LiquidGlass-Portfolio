@@ -160,7 +160,8 @@ export function normalizeRepos(
 
   const normalized = eligibleRepos.map((repo) => {
     const override = PROJECT_OVERRIDES[repo.name];
-    const liveUrl = sanitizeHttpUrl(repo.homepage);
+    // Override menang atas field homepage GitHub agar demo yang sudah pindah/mati tetap benar.
+    const liveUrl = sanitizeHttpUrl(override?.liveUrl) ?? sanitizeHttpUrl(repo.homepage);
     const repoUrl =
       sanitizeHttpUrl(repo.html_url) ?? `${PROFILE.githubUrl}/${encodeURIComponent(repo.name)}`;
     const language = repo.language ?? 'Web';

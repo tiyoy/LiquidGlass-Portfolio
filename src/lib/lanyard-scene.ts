@@ -156,8 +156,8 @@ const NODE_WEIGHT = 1 / 0.05;
 const MAX_STEP_ACTIVE = 1 / 180;
 const MAX_STEP_IDLE = 1 / 120;
 const SLEEP_AFTER_CALM = 5; // detik tenang sebelum render loop benar-benar berhenti (0% GPU idle)
-const MAX_DPR_DESKTOP = 1.25;
-const MAX_DPR_MOBILE = 1;
+const MAX_DPR_DESKTOP = 2;
+const MAX_DPR_MOBILE = 1.5;
 const MIN_QUALITY_SCALE = 0.6;
 const SLOW_FRAME_MS = 21; // ~<48fps → turunkan resolusi render
 const FAST_FRAME_MS = 13.5; // ~>74fps → naikkan resolusi render
@@ -178,10 +178,10 @@ const BAND_COLUMNS = [0, 0.07, 0.93, 1];
 const BAND_BEND = [-0.95, -0.28, 0.28, 0.95];
 const FLIP_SPIN = 9;
 
-// Card Art Canvas Space (1024 x 1440 logical, rendered at 0.75x = 768x1080 — 4x less VRAM, still >2x retina crisp)
+// Card Art Canvas Space (1024 x 1440 logical, rendered at 1x — crisp text & portrait on HiDPI)
 const ART_W = 1024;
 const ART_H = 1440;
-const ART_SCALE = 0.75;
+const ART_SCALE = 1;
 const DISPLAY_FONT = "'Space Grotesk', 'Segoe UI', system-ui, sans-serif";
 const SANS_FONT = "'DM Sans', 'Segoe UI', system-ui, sans-serif";
 const MONO_FONT = "'JetBrains Mono', ui-monospace, 'Courier New', monospace";
@@ -1200,7 +1200,8 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   );
   canvas.style.touchAction = 'pan-y';
 
-  const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  // Maximum anisotropic filtering keeps the card art sharp at oblique 3D angles.
+  const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const scene = new Scene();
   const environment = buildStudioEnvironment(renderer);
   scene.environment = environment.texture;
@@ -1754,7 +1755,7 @@ export function initLanyardScene(options: LanyardOptions): LanyardController | n
   canvas.addEventListener('lostpointercapture', onPointerUp);
   canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 
-  // ResizeObserver (UI/UX Pro Max — DPR capped at 1.5 desktop / 1.25 mobile, zero size change)
+  // ResizeObserver (UI/UX Pro Max — DPR capped at 2 desktop / 1.5 mobile for crisp card art)
   const resize = () => {
     const nextW = Math.max(1, container.clientWidth);
     const nextH = Math.max(1, container.clientHeight);
