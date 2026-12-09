@@ -76,7 +76,7 @@ PUBLIC_CONTACT_ENDPOINT=
    - Jangan pernah menambahkan prefix `PUBLIC_` pada `GITHUB_TOKEN` dan jangan pernah meng-commit berkas `.env` ke Git (`.env`, `.env.local`, dan `.env.production` sudah diabaikan di `.gitignore`).
 2. **`PUBLIC_CONTACT_ENDPOINT` (Opsional):**
    - Diperuntukkan bagi URL endpoint formulir publik seperti Formspree atau Web3Forms. Jangan menaruh kunci rahasia API berhak tinggi di variabel berawalan `PUBLIC_`.
-   - Jika dibiarkan kosong, formulir **Kontak Saya** otomatis menggunakan *fallback* `mailto:cecep.maulana@gmail.com`.
+   - Jika dibiarkan kosong, formulir **Kontak Saya** otomatis menggunakan *fallback* `mailto:cecep.maulana060@gmail.com`.
 
 ---
 

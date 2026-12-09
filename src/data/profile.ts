@@ -19,7 +19,7 @@ export const PROFILE = {
   githubUsername: 'tiyoy',
   githubUrl: 'https://github.com/tiyoy',
   liveSiteUrl: 'https://tiyoy.vercel.app',
-  email: 'cecep.maulana@gmail.com',
+  email: 'cecep.maulana060@gmail.com',
   outlookEmail: 'tiyoy_gatez@live.com',
   instagramHandle: '@cecep.maulana_',
   instagramUrl: 'https://instagram.com/cecep.maulana_',
