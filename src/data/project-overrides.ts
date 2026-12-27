@@ -330,9 +330,9 @@ export const PROJECT_OVERRIDES: Record<string, ProjectOverride> = {
     tags: ['CSS', 'JavaScript'],
   },
   'ucapan-lebaran': {
-    title: 'Ucapan Lebaran 1442 H',
+    title: 'Ucapan Lebaran — Kartu Idul Fitri Interaktif',
     description:
-      'Halaman kartu ucapan Hari Raya Idul Fitri 1442 H berbasis web dengan tampilan ringan dan responsif.',
+      'Kartu ucapan Hari Raya Idul Fitri berbasis web dengan tahun Hijriah dinamis, animasi menulis, musik takbiran, dan link personal pengirim-penerima.',
     category: 'UI & Web',
     featured: false,
     priority: 22,
