@@ -117,22 +117,25 @@ const iconMap = {
           </div>
 
           <!-- Signature Closing (Inline, Theme-Aware: Black Ink in Light, White Ink in Dark) -->
-          <div data-reveal="up" data-reveal-delay="140" class="mt-6 pt-6 border-t border-border">
+          <div data-reveal="up" data-reveal-delay="140" class="mt-6">
             <p class="max-w-md text-sm leading-relaxed text-ink-secondary">
               Terima kasih telah meluangkan waktu untuk mengenal saya.
             </p>
 
-            <figure class="mt-3 ml-auto w-fit">
-              <Image
-                src={signatureAsset}
-                alt={`Tanda tangan ${PROFILE.name}`}
-                width={520}
-                height={173}
-                loading="lazy"
-                decoding="async"
-                class="block h-auto w-44 sm:w-56 max-w-full dark:invert"
-              />
-            </figure>
+            <div class="mt-4 ml-auto w-44 sm:w-56 text-center">
+              <p class="font-display text-base font-bold text-ink">Salam Hangat,</p>
+              <figure class="mt-1">
+                <Image
+                  src={signatureAsset}
+                  alt={`Tanda tangan ${PROFILE.name}`}
+                  width={520}
+                  height={173}
+                  loading="lazy"
+                  decoding="async"
+                  class="block h-auto w-full max-w-full dark:invert"
+                />
+              </figure>
+            </div>
           </div>
         </div>
 
