@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { Layers, Server, Cpu, Terminal, MapPin, Clock, CircleCheck } from '@lucide/astro';
 import avatarAsset from '../assets/tiyoy.jpeg';
+import signatureAsset from '../assets/ttd.png';
 import { PROFILE } from '../data/profile';
 
 const iconMap = {
@@ -113,6 +114,38 @@ const iconMap = {
           </p>
           <div class="justify-prose mt-4 space-y-4 text-base text-ink-secondary leading-relaxed">
             {PROFILE.aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+
+          <!-- Signature Closing (Theme-Aware: Black Ink in Light, White Ink in Dark) -->
+          <div data-reveal="up" data-reveal-delay="140" class="mt-6 pt-6 border-t border-border">
+            <div
+              class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 rounded-2xl border border-border bg-canvas-subtle px-5 py-5 sm:px-7 sm:py-6"
+            >
+              <div>
+                <p class="max-w-xs text-sm leading-relaxed text-ink-secondary">
+                  Terima kasih telah meluangkan waktu untuk mengenal saya.
+                </p>
+                <div class="mt-3 space-y-0.5 font-mono text-[11px] uppercase tracking-[0.14em]">
+                  <p class="font-semibold text-ink">{PROFILE.name}</p>
+                  <p class="text-sapphire-ink">Independent Web Developer</p>
+                </div>
+              </div>
+
+              <figure class="shrink-0">
+                <Image
+                  src={signatureAsset}
+                  alt={`Tanda tangan ${PROFILE.name}`}
+                  width={520}
+                  height={173}
+                  loading="lazy"
+                  decoding="async"
+                  class="h-auto w-44 sm:w-56 max-w-full dark:invert"
+                />
+                <figcaption class="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  Tanda Tangan
+                </figcaption>
+              </figure>
+            </div>
           </div>
         </div>
 
