@@ -117,16 +117,12 @@ const iconMap = {
           </div>
 
           <!-- Signature Closing (Inline, Theme-Aware: Black Ink in Light, White Ink in Dark) -->
-          <div
-            data-reveal="up"
-            data-reveal-delay="140"
-            class="mt-6 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5"
-          >
-            <p class="max-w-xs text-sm leading-relaxed text-ink-secondary">
+          <div data-reveal="up" data-reveal-delay="140" class="mt-6 pt-6 border-t border-border">
+            <p class="max-w-md text-sm leading-relaxed text-ink-secondary">
               Terima kasih telah meluangkan waktu untuk mengenal saya.
             </p>
 
-            <figure class="shrink-0">
+            <figure class="mt-3 ml-auto w-fit text-center">
               <Image
                 src={signatureAsset}
                 alt={`Tanda tangan ${PROFILE.name}`}
@@ -134,7 +130,7 @@ const iconMap = {
                 height={173}
                 loading="lazy"
                 decoding="async"
-                class="h-auto w-44 sm:w-56 max-w-full dark:invert"
+                class="block h-auto w-44 sm:w-56 max-w-full dark:invert"
               />
               <figcaption class="mt-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
                 {PROFILE.name}
